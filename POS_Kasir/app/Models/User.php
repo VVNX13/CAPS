@@ -46,6 +46,15 @@ class User extends Authenticatable
     }
 
     /**
+     * Where this account lands after login: the KDS for the kitchen,
+     * the owner dashboard for everyone else.
+     */
+    public function homeUrl(): string
+    {
+        return $this->isKitchen() ? route('dapur.dashboard') : route('owner.dashboard');
+    }
+
+    /**
      * Every owner type this account may see.
      *
      * @return list<string>

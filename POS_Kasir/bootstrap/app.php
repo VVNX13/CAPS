@@ -29,6 +29,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin'   => \App\Http\Middleware\RequireAdmin::class,
             'kitchen' => \App\Http\Middleware\RequireKitchen::class,
+            'not-kitchen' => \App\Http\Middleware\RedirectKitchenToKds::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

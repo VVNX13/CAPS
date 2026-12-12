@@ -7,25 +7,44 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    private const WITH_DAPUR = ['owner_makanan', 'owner_minuman', 'admin', 'dapur'];
+
+    private const WITHOUT_DAPUR = ['owner_makanan', 'owner_minuman', 'admin'];
+
     /**
-     * Add 'dapur' to the users.role ENUM.
-     *
-     * MySQL ENUM columns must be altered with a full column redefinition.
+     * Add 'dapur' (kitchen / KDS) to the users.role ENUM.
      */
     public function up(): void
     {
-        // ALTER COLUMN is safer than raw SQL for cross-DB compat, but Laravel's
-        // Blueprint doesn't let you change an existing enum without raw DDL.
-        DB::statement("ALTER TABLE `users` MODIFY COLUMN `role`
-            ENUM('owner_makanan','owner_minuman','admin','dapur') NOT NULL DEFAULT 'admin'");
+        $this->setRoles(self::WITH_DAPUR);
     }
 
     public function down(): void
     {
-        // If a dapur user exists, change their role before narrowing the enum.
-        DB::statement("UPDATE `users` SET `role` = 'admin' WHERE `role` = 'dapur'");
+        // Narrowing the enum would reject existing kitchen accounts.
+        DB::table('users')->where('role', 'dapur')->update(['role' => 'admin']);
 
-        DB::statement("ALTER TABLE `users` MODIFY COLUMN `role`
-            ENUM('owner_makanan','owner_minuman','admin') NOT NULL DEFAULT 'admin'");
+        $this->setRoles(self::WITHOUT_DAPUR);
+    }
+
+    /**
+     * MySQL keeps its original raw DDL (identical to what already ran in
+     * production). Other drivers, SQLite in the test suite, rebuild the column
+     * through the schema builder, which re-creates its CHECK constraint.
+     *
+     * @param  list<string>  $roles
+     */
+    private function setRoles(array $roles): void
+    {
+        if (in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $list = implode(',', array_map(fn ($role) => "'{$role}'", $roles));
+            DB::statement("ALTER TABLE `users` MODIFY COLUMN `role` ENUM({$list}) NOT NULL DEFAULT 'admin'");
+
+            return;
+        }
+
+        Schema::table('users', function (Blueprint $table) use ($roles) {
+            $table->enum('role', $roles)->default('admin')->change();
+        });
     }
 };

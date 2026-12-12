@@ -16,7 +16,7 @@ class LoginController extends Controller
     public function show(): View|RedirectResponse
     {
         if (Auth::check()) {
-            return redirect()->route('owner.dashboard');
+            return redirect(Auth::user()->homeUrl());
         }
 
         return view('owner.login');
@@ -61,10 +61,7 @@ class LoginController extends Controller
 
         $user = $request->user();
 
-        // Dapur role gets its own KDS, not the owner dashboard
-        $redirect = $user->isKitchen()
-            ? route('dapur.dashboard')
-            : route('owner.dashboard');
+        $redirect = $user->homeUrl();
 
         if (! $wantsJson) {
             return redirect($redirect);
