@@ -48,7 +48,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
 |--------------------------------------------------------------------------
 */
 
-Route::middleware('auth')->prefix('owner')->name('owner.')->group(function () {
+Route::middleware(['auth', 'not-kitchen'])->prefix('owner')->name('owner.')->group(function () {
     Route::get('/dashboard', [OwnerDashboardController::class, 'index'])->name('dashboard');
     Route::get('/products', [ProductController::class, 'index'])->name('products');
     Route::get('/reports', [ReportController::class, 'index'])->name('reports');
