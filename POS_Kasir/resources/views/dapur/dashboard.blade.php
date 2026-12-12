@@ -404,16 +404,7 @@
     <div class="navbar-container">
         {{-- Brand --}}
         <a href="{{ route('dapur.dashboard') }}" class="brand-logo" style="gap:8px; flex-shrink:0; text-decoration:none;">
-            <span style="
-                width:28px; height:28px; border-radius:7px; flex-shrink:0;
-                display:flex; align-items:center; justify-content:center;
-                background:#dde6da; color:#25382d;
-            ">
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#25382d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/>
-                    <path d="M21 15V2a5 5 0 0 0-5 5v6h3l-1 11h3l-1-11h1z"/>
-                </svg>
-            </span>
+            <x-brand-logo size="34" alt="{{ config('app.name') }}" />
             <span style="font-weight:800; font-size:0.95rem; color:#252825; letter-spacing:-0.01em;">Dapur</span>
             <span class="brand-badge badge-drink" style="font-size:0.65rem; letter-spacing:0.04em;">
                 DAPUR

@@ -2909,3 +2909,8 @@ body.assistant-open .assistant-fab { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .assistant-fab, .assistant-teaser, .assistant-panel, .assistant-msg, .assistant-typing i { animation: none; transition: none; }
 }
+
+/* ── Brand logo (<x-brand-logo>) ──────────────────────────────────────────── */
+.brand-logo-img { display: block; flex-shrink: 0; object-fit: contain; }
+.brand-logo-header { width: 44px; height: 44px; }
+.brand-logo-center { margin: 0 auto 6px; height: auto; }

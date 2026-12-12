@@ -29,8 +29,7 @@
 
         <!-- CARD 1: QR Stand Meja (Self-Order Hub) -->
         <div class="print-card" style="background:#fff; padding:32px 24px; border-radius:24px; border:2px dashed #2563eb; text-align:center; box-shadow:var(--shadow-md);">
-            <div style="font-size:2.6rem; margin-bottom:6px; color:#25382d;"><x-icon name="utensils" /></div>
-            <h1 style="font-size:1.5rem; font-weight:900; color:#1e3a8a; margin-bottom:4px;">{{ config('app.name') }}</h1>
+            <h1 style="margin:0 0 6px;"><x-brand-logo full size="180" alt="{{ config('app.name') }}" class="brand-logo-center" /></h1>
             <p style="font-size:0.85rem; color:#64748b; margin-bottom:16px;">Scan 1 QR Code untuk Pesan &amp; Bayar dari Meja</p>
 
             <!-- QR Menu Image -->

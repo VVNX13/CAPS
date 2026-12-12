@@ -16,25 +16,7 @@
 
         {{-- ── Brand: icon + scope badge only (no long title — saves horizontal space) ── --}}
         <a href="{{ route('owner.dashboard') }}" class="brand-logo" style="gap:8px; flex-shrink:0; text-decoration:none;">
-            <span style="
-                width:28px; height:28px; border-radius:7px; flex-shrink:0;
-                display:flex; align-items:center; justify-content:center;
-                background:{{ $navIsAdmin ? '#e8f0e9' : ($navUser?->ownerType === 'makanan' ? '#e8f0e9' : '#e8edf0') }};
-            ">
-                @if ($navIsAdmin)
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25382d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-                    </svg>
-                @elseif ($navUser?->ownerType === 'makanan')
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#25382d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6h3l-1 11h3l-1-11h1z"/>
-                    </svg>
-                @else
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1e3a4a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M5 2h14l-2 7a5 5 0 0 1-10 0L5 2z"/><line x1="12" y1="14" x2="12" y2="20"/><line x1="8" y1="20" x2="16" y2="20"/>
-                    </svg>
-                @endif
-            </span>
+            <x-brand-logo size="34" alt="{{ config('app.name') }}" />
 
             @if ($navScopeBadge)
                 <span class="brand-badge {{ $navIsAdmin ? 'badge-qris' : ($navUser?->ownerType === 'makanan' ? 'badge-food' : 'badge-drink') }}"

@@ -8,14 +8,14 @@
     <header class="app-header">
         <div class="app-header-inner">
             <a href="{{ route('menu') }}" class="brand-logo" style="text-decoration:none; display:flex; align-items:center; gap:8px;">
-                <span class="icon-chip icon-chip-green"><x-icon name="leaf" /></span>
+                <x-brand-logo size="44" class="brand-logo-header" />
                 <div>
                     <span class="brand-text" style="font-weight:800; font-size:1.05rem; color:var(--text-main); display:block; line-height:1.15;">TAMAN CAFE</span>
                     <span style="font-size:0.68rem; color:var(--text-muted); font-weight:600; display:block;">Coffee · Food · Garden</span>
                 </div>
             </a>
             <div style="display:flex; align-items:center; gap:8px;">
-                <a href="{{ route('history') }}" class="btn btn-outline btn-sm"><x-icon name="receipt" /> Riwayat</a>
+                <a href="{{ route('history') }}" class="btn btn-outline btn-sm"><x-icon name="history" /> Riwayat</a>
                 <button type="button" class="btn btn-primary btn-sm" onclick="openCartModal()" style="display:inline-flex; align-items:center; gap:6px;">
                     <x-icon name="shopping-cart" /> <span id="headerCartCount" style="background:#ffffff; color:var(--accent); font-size:0.75rem; font-weight:800; padding:1px 6px; border-radius:9999px;">0</span>
                 </button>
@@ -369,7 +369,7 @@
     <div class="assistant-backdrop" onclick="closeAssistant()" aria-hidden="true"></div>
     <section class="assistant-panel" id="assistantPanel" role="dialog" aria-label="Asisten Menu Taman Cafe" hidden>
         <header class="assistant-header">
-            <span class="assistant-avatar"><x-icon name="leaf" /></span>
+            <span class="assistant-avatar"><x-icon name="bot" /></span>
             <div class="assistant-title">
                 <strong>Asisten Taman Cafe</strong>
                 <span><span class="assistant-online-dot"></span> Siap membantu memilih menu</span>

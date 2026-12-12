@@ -920,7 +920,7 @@ function assistantAppend(html, from) {
   const row = document.createElement('div');
   row.className = `assistant-msg assistant-msg-${from}`;
   row.innerHTML = from === 'bot'
-    ? `<span class="assistant-msg-avatar">${icon('leaf')}</span><div class="assistant-bubble">${html}</div>`
+    ? `<span class="assistant-msg-avatar">${icon('bot')}</span><div class="assistant-bubble">${html}</div>`
     : `<div class="assistant-bubble">${html}</div>`;
   list.appendChild(row);
   assistantScroll();

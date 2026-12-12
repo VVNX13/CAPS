@@ -14,7 +14,7 @@
  * caches on the next visit.
  */
 
-const SW_VERSION = 'v7';
+const SW_VERSION = 'v8';
 const STATIC_CACHE = `tteras-static-${SW_VERSION}`;
 const PAGE_CACHE = `tteras-pages-${SW_VERSION}`;
 
@@ -30,6 +30,7 @@ const PRECACHE = [
     '/assets/js/pwa.js',
     '/assets/js/nav.js',
     '/assets/icons/icon-192.png',
+    '/assets/images/brand/logo-mark.png',
 ];
 
 self.addEventListener('install', (event) => {

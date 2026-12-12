@@ -25,7 +25,7 @@
     <header class="navbar no-print">
         <div class="navbar-container">
             <a href="{{ route('menu') }}" class="brand-logo">
-                <span class="icon-chip icon-chip-green"><x-icon name="utensils" /></span> {{ config('app.name') }}
+                <x-brand-logo size="38" /> {{ config('app.name') }}
             </a>
             <div class="nav-actions">
                 <a href="{{ route('menu') }}" class="btn btn-outline btn-sm">&larr; Menu Utama</a>
@@ -110,7 +110,7 @@
         <div class="receipt-box" id="thermalReceipt">
             <!-- Header Struk -->
             <div style="text-align:center;">
-                <div style="font-size:2.2rem; margin-bottom:4px; color:#0f172a;"><x-icon name="store" /></div>
+                <x-brand-logo size="72" class="brand-logo-center" />
                 <h2 style="font-size:1.3rem; font-weight:800; color:#0f172a;">{{ config('app.name') }}</h2>
                 <p style="font-size:0.8rem; color:#64748b;">1 QR Code Self-Order &amp; POS</p>
                 <div class="receipt-divider"></div>

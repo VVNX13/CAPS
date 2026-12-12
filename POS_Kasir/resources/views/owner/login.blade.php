@@ -11,7 +11,7 @@
     .portal-shell::before { content: ''; position: absolute; inset: -6px; z-index: -1; background: url('{{ asset('assets/images/ChatGPT-Image-Oct-2_-2026_-09_13_14-PM-1.png') }}') center / cover; opacity: .17; filter: blur(4px); }
     .portal-login .portal-card { background: #fff; width: 100%; max-width: 440px; padding: 36px 32px; border: 1px solid #d3dbd0; border-radius: 18px; box-shadow: 0 16px 40px rgba(37,56,45,.08); }
     .portal-heading { text-align: center; margin-bottom: 22px; }
-    .portal-mark { width: 52px; height: 52px; margin: 0 auto 12px; border-radius: 50%; background: #dde6da; color: #25382d; display: grid; place-items: center; }
+    .portal-logo { display: block; width: 132px; height: auto; margin: -8px auto 10px; }
     .portal-brand { font-size: 11px; font-weight: 700; letter-spacing: .08em; margin-bottom: 4px; }
     .portal-heading h1 { font-size: 24px; line-height: 1.2; font-weight: 700; margin: 0; }
     .portal-heading p { font-size: 13px; line-height: 1.4; color: #70756f; margin: 8px 0 0; }
@@ -38,8 +38,7 @@
     <main class="portal-shell">
         <div class="portal-card">
             <div class="portal-heading">
-                <div class="portal-mark"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 8h1a4 4 0 0 1 0 8h-1M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8zM6 1v3m4-3v3m4-3v3"/></svg></div>
-                <div class="portal-brand">TAMAN CAFE · MAKASSAR</div>
+                <x-brand-logo full size="132" alt="Taman Cafe — Coffee &amp; Garden" class="portal-logo" />
                 <h1>Portal Owner &amp; Kasir</h1>
                 <p>Masuk untuk memantau pesanan real-time, KDS dapur &amp; laporan bisnis.</p>
             </div>

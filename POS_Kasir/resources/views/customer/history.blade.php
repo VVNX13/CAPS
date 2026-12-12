@@ -7,7 +7,7 @@
         <div class="navbar-container">
             <div style="display:flex; align-items:center; gap:10px;">
                 <a href="{{ route('menu') }}" class="brand-logo">
-                    <span class="icon-chip icon-chip-green"><x-icon name="receipt" /></span>
+                    <x-brand-logo size="38" alt="{{ config('app.name') }}" />
                     <span class="brand-title-text">Riwayat Pesanan</span>
                 </a>
             </div>
