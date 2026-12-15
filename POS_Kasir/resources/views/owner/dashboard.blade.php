@@ -56,7 +56,7 @@
             }
             .exec-refresh-btn:hover {
                 border-color: var(--primary);
-                color: var(--primary);
+                color: var(--primary-text);
                 background: var(--primary-light);
             }
             .exec-refresh-btn svg { flex-shrink: 0; }
@@ -101,9 +101,9 @@
                 margin-bottom: 14px;
                 flex-shrink: 0;
             }
-            .exec-metric-icon.icon-green  { background: #e6f2e8; color: var(--success); }
-            .exec-metric-icon.icon-amber  { background: #fff4df; color: var(--warning); }
-            .exec-metric-icon.icon-red    { background: #fceceb; color: var(--danger); }
+            .exec-metric-icon.icon-green  { background: var(--tint-success); color: var(--success); }
+            .exec-metric-icon.icon-amber  { background: var(--tint-warning); color: var(--warning); }
+            .exec-metric-icon.icon-red    { background: var(--tint-danger); color: var(--danger); }
             .exec-metric-icon.icon-white  { background: rgba(255,255,255,0.15); color: #fff; }
             .exec-metric-label {
                 font-size: 0.7rem;
@@ -230,9 +230,9 @@
                 justify-content: center;
                 flex-shrink: 0;
             }
-            .exec-menu-rank.rank-1 { background: #fef3c7; color: #92400e; }
-            .exec-menu-rank.rank-2 { background: #f3f4f6; color: #374151; }
-            .exec-menu-rank.rank-3 { background: #fff7ed; color: #9a3412; }
+            .exec-menu-rank.rank-1 { background: var(--tint-warning); color: var(--warning-text); }
+            .exec-menu-rank.rank-2 { background: var(--surface-2); color: var(--text-main); }
+            .exec-menu-rank.rank-3 { background: var(--tint-warning); color: var(--warning-text); }
             .exec-menu-name {
                 flex: 1;
                 font-size: 0.85rem;
@@ -327,9 +327,9 @@
                 border-radius: 20px;
                 white-space: nowrap;
             }
-            .badge-empty   { background: #fceceb; color: var(--danger); }
-            .badge-low     { background: #fff4df; color: var(--warning); }
-            .badge-safe    { background: #e6f2e8; color: var(--success); }
+            .badge-empty   { background: var(--tint-danger); color: var(--danger); }
+            .badge-low     { background: var(--tint-warning); color: var(--warning); }
+            .badge-safe    { background: var(--tint-success); color: var(--success); }
 
             /* ── Divider ── */
             .exec-divider {
@@ -495,7 +495,7 @@
                             </div>
                         </div>
                         <div class="exec-info-row">
-                            <div class="exec-info-icon" style="background:#fff7ed;">
+                            <div class="exec-info-icon" style="background:var(--tint-warning);">
                                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                     <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/>
                                 </svg>
@@ -519,7 +519,7 @@
                             </svg>
                             Stok Kritis
                         </div>
-                        <a href="{{ route('owner.stock') }}" style="font-size:0.75rem; font-weight:600; color:var(--primary); text-decoration:none;">Lihat semua</a>
+                        <a href="{{ route('owner.stock') }}" style="font-size:0.75rem; font-weight:600; color:var(--primary-text); text-decoration:none;">Lihat semua</a>
                     </div>
                     <div class="exec-section-body" style="padding-top:14px; padding-bottom:14px;">
                         <div id="execCriticalStock">
@@ -537,8 +537,8 @@
         ═══════════════════════════════════════════════ --}}
             <div class="owner-welcome-card">
                 <div>
-                    <div style="font-size:1.15rem; font-weight:800; color:#0f172a;">Halo, {{ $user->name }}</div>
-                    <div style="font-size:0.82rem; color:#64748b; margin-top:3px; font-weight:500;">Antrean pesanan dapur — auto-update setiap 5 detik</div>
+                    <div style="font-size:1.15rem; font-weight:800; color:var(--text-main);">Halo, {{ $user->name }}</div>
+                    <div style="font-size:0.82rem; color:var(--text-muted); margin-top:3px; font-weight:500;">Antrean pesanan dapur — auto-update setiap 5 detik</div>
                 </div>
                 <div class="polling-badge">
                     <span class="pulse-dot"></span>
@@ -569,44 +569,44 @@
             <div id="adminDailyStats" style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px;">
                 <div class="kpi-card" style="border-left:3px solid var(--primary);">
                     <div class="kpi-label">TRANSAKSI LUNAS</div>
-                    <div id="adTransaksi" class="kpi-val" style="font-size:1.3rem; color:var(--primary);">—</div>
-                    <div id="adTransaksiSub" style="font-size:0.72rem; color:#64748b; margin-top:3px;"></div>
+                    <div id="adTransaksi" class="kpi-val" style="font-size:1.3rem; color:var(--primary-text);">—</div>
+                    <div id="adTransaksiSub" style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;"></div>
                 </div>
                 <div class="kpi-card" style="border-left:3px solid #9b641c;">
                     <div class="kpi-label">RATA-RATA TRANSAKSI</div>
-                    <div id="adRataRata" class="kpi-val" style="font-size:1.1rem; color:#9b641c;">—</div>
-                    <div style="font-size:0.72rem; color:#64748b; margin-top:3px;">per transaksi lunas</div>
+                    <div id="adRataRata" class="kpi-val" style="font-size:1.1rem; color:var(--warning-text);">—</div>
+                    <div style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;">per transaksi lunas</div>
                 </div>
                 <div class="kpi-card" style="border-left:3px solid #ad3e39;">
                     <div class="kpi-label">TINGKAT PEMBATALAN</div>
-                    <div id="adCancel" class="kpi-val" style="font-size:1.3rem; color:#ad3e39;">—%</div>
-                    <div id="adCancelSub" style="font-size:0.72rem; color:#64748b; margin-top:3px;"></div>
+                    <div id="adCancel" class="kpi-val" style="font-size:1.3rem; color:var(--danger-text);">—%</div>
+                    <div id="adCancelSub" style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;"></div>
                 </div>
                 <div class="kpi-card" style="border-left:3px solid #64748b;">
                     <div class="kpi-label">JAM TERSIBUK</div>
-                    <div id="adPeak" class="kpi-val" style="font-size:1rem; color:#0f172a;">—</div>
-                    <div id="adPeakSub" style="font-size:0.72rem; color:#64748b; margin-top:3px;"></div>
+                    <div id="adPeak" class="kpi-val" style="font-size:1rem; color:var(--text-main);">—</div>
+                    <div id="adPeakSub" style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;"></div>
                 </div>
                 <div class="kpi-card" style="border-left:3px solid #b45309;">
                     <div class="kpi-label">BELUM LUNAS</div>
-                    <div id="adUnpaid" class="kpi-val" style="font-size:1.3rem; color:#b45309;">—</div>
-                    <div id="adUnpaidSub" style="font-size:0.72rem; color:#64748b; margin-top:3px;"></div>
+                    <div id="adUnpaid" class="kpi-val" style="font-size:1.3rem; color:var(--warning-text);">—</div>
+                    <div id="adUnpaidSub" style="font-size:0.72rem; color:var(--text-muted); margin-top:3px;"></div>
                 </div>
                 <div class="kpi-card" style="border-left:3px solid #15803d; grid-row:span 1;">
                     <div class="kpi-label">MENU TERLARIS HARI INI</div>
-                    <div id="adTopMenu" style="font-size:0.82rem; color:#0f172a; margin-top:4px; font-weight:700;">—</div>
-                    <div id="adTopMenuSub" style="font-size:0.72rem; color:#64748b; margin-top:2px;"></div>
+                    <div id="adTopMenu" style="font-size:0.82rem; color:var(--text-main); margin-top:4px; font-weight:700;">—</div>
+                    <div id="adTopMenuSub" style="font-size:0.72rem; color:var(--text-muted); margin-top:2px;"></div>
                 </div>
             </div>
 
             <div class="card p-3 mb-4" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
                 <div style="display:flex; align-items:center; gap:10px; min-width:0;">
-                    <div style="width:34px;height:34px;border-radius:9px;background:#e8f0e9;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                    <div style="width:34px;height:34px;border-radius:9px;background:var(--tint-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#25382d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
                     </div>
                     <div style="min-width:0;">
-                        <div style="font-weight:700; font-size:0.9rem; color:#0f172a;">Notifikasi &amp; Aplikasi</div>
-                        <div id="pushStatusText" style="font-size:0.78rem; color:#64748b; margin-top:2px;">Memuat status…</div>
+                        <div style="font-weight:700; font-size:0.9rem; color:var(--text-main);">Notifikasi &amp; Aplikasi</div>
+                        <div id="pushStatusText" style="font-size:0.78rem; color:var(--text-muted); margin-top:2px;">Memuat status…</div>
                     </div>
                 </div>
                 <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -617,7 +617,7 @@
             </div>
 
             <div class="orders-section-header">
-                <h3 style="font-size:1.1rem; font-weight:800; color:#0f172a;">Antrean Pesanan Real-time</h3>
+                <h3 style="font-size:1.1rem; font-weight:800; color:var(--text-main);">Antrean Pesanan Real-time</h3>
                 <div class="order-filter-chips">
                     <button type="button" class="filter-chip active" data-status="all" onclick="filterOrderStatus('all')">Semua</button>
                     <button type="button" class="filter-chip" data-status="pending" onclick="filterOrderStatus('pending')" style="display:flex;align-items:center;gap:5px;">
@@ -649,8 +649,8 @@
                     <div class="modal-sheet-handle"></div>
                     <div class="modal-header">
                         <div>
-                            <h3 id="cashModalTitle" style="font-size:1.15rem; font-weight:800; color:#0f172a;">Terima Pembayaran</h3>
-                            <p id="cashModalInvoice" style="font-size:0.75rem; color:#64748b; margin-top:2px;"></p>
+                            <h3 id="cashModalTitle" style="font-size:1.15rem; font-weight:800; color:var(--text-main);">Terima Pembayaran</h3>
+                            <p id="cashModalInvoice" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;"></p>
                         </div>
                         <button type="button" class="btn btn-outline modal-close-btn" onclick="closeCashModal()" aria-label="Tutup">&times;</button>
                     </div>
@@ -678,8 +678,8 @@
                     <div class="modal-sheet-handle"></div>
                     <div class="modal-header">
                         <div>
-                            <h3 id="discountModalTitle" style="font-size:1.15rem; font-weight:800; color:#0f172a;">Potongan Harga</h3>
-                            <p id="discountModalInvoice" style="font-size:0.75rem; color:#64748b; margin-top:2px;"></p>
+                            <h3 id="discountModalTitle" style="font-size:1.15rem; font-weight:800; color:var(--text-main);">Potongan Harga</h3>
+                            <p id="discountModalInvoice" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;"></p>
                         </div>
                         <button type="button" class="btn btn-outline modal-close-btn" onclick="closeDiscountModal()" aria-label="Tutup">&times;</button>
                     </div>
@@ -726,15 +726,15 @@
                     <div class="modal-sheet-handle"></div>
                     <div class="modal-header">
                         <div>
-                            <h3 id="voidModalTitle" style="font-size:1.15rem; font-weight:800; color:#b91c1c;">Batalkan Pesanan</h3>
-                            <p id="voidModalInvoice" style="font-size:0.75rem; color:#64748b; margin-top:2px;"></p>
+                            <h3 id="voidModalTitle" style="font-size:1.15rem; font-weight:800; color:var(--danger-text);">Batalkan Pesanan</h3>
+                            <p id="voidModalInvoice" style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;"></p>
                         </div>
                         <button type="button" class="btn btn-outline modal-close-btn" onclick="closeVoidModal()" aria-label="Tutup">&times;</button>
                     </div>
                     <form onsubmit="submitVoidOrder(event)">
                         <div class="modal-body">
                             <div class="void-summary">
-                                <div style="font-weight:700; margin-bottom:6px; color:#334155;">Seluruh isi invoice akan dibatalkan:</div>
+                                <div style="font-weight:700; margin-bottom:6px; color:var(--text-main);">Seluruh isi invoice akan dibatalkan:</div>
                                 <ul id="voidItemList" class="void-item-list"></ul>
                                 <div class="cash-total-row" style="margin-top:8px;"><span>Total Tagihan</span><strong id="voidTotal">Rp 0</strong></div>
                             </div>
@@ -751,7 +751,7 @@
                                 </div>
                                 <textarea id="voidReason" class="form-control" rows="2" maxlength="255" placeholder="Tulis alasan pembatalan…" oninput="updateVoidSubmit()"></textarea>
                             </div>
-                            <p style="font-size:0.78rem; color:#64748b;">Stok menu pada pesanan ini akan dikembalikan otomatis.</p>
+                            <p style="font-size:0.78rem; color:var(--text-muted);">Stok menu pada pesanan ini akan dikembalikan otomatis.</p>
                         </div>
                         <div class="modal-footer">
                             <button type="button" class="btn btn-outline" onclick="closeVoidModal()">Kembali</button>
@@ -967,7 +967,7 @@
                 if (!d.critical_stock.length) {
                     stockEl.innerHTML = `
                         <div style="display:flex;align-items:center;gap:10px;padding:8px 0;">
-                            <div style="width:30px;height:30px;border-radius:50%;background:#e6f2e8;display:flex;align-items:center;justify-content:center;flex-shrink:0;">
+                            <div style="width:30px;height:30px;border-radius:50%;background:var(--tint-success);display:flex;align-items:center;justify-content:center;flex-shrink:0;">
                                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                             </div>
                             <span style="font-size:0.83rem;font-weight:600;color:var(--success);">Semua stok aman</span>

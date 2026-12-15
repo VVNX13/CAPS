@@ -51,23 +51,23 @@ function renderSaleRows(sales) {
 
     return sales.map((sale) => {
         const items = sale.items.map((i) => `
-            <li style="display:flex; justify-content:space-between; gap:8px; font-size:0.82rem; color:#475569;">
+            <li style="display:flex; justify-content:space-between; gap:8px; font-size:0.82rem; color:var(--text-muted);">
                 <span>${escapeHtml(i.product_name)} &times; ${i.quantity}</span>
-                <span style="font-weight:700; color:#0f172a;">${formatRupiah(i.subtotal)}</span>
+                <span style="font-weight:700; color:var(--text-main);">${formatRupiah(i.subtotal)}</span>
             </li>`).join('');
 
         return `
             <div class="unpaid-sale">
                 <div class="unpaid-sale-head">
                     <div>
-                        <strong style="font-size:0.88rem; color:#0f172a;">${escapeHtml(sale.invoice_number)}</strong>
+                        <strong style="font-size:0.88rem; color:var(--text-main);">${escapeHtml(sale.invoice_number)}</strong>
                         <span class="brand-badge ${sale.is_overdue ? 'badge-unpaid-late' : 'badge-unpaid'}"
                               style="margin-left:6px; font-size:0.65rem; padding:1px 7px;">
                             ${escapeHtml(sale.age_label)}
                         </span>
                     </div>
                     <div style="display:flex; align-items:center; gap:8px;">
-                        <strong style="color:#dc2626;">${formatRupiah(sale.total_amount)}</strong>
+                        <strong style="color:var(--danger-text);">${formatRupiah(sale.total_amount)}</strong>
                         <button type="button" class="btn btn-success btn-sm" style="display:inline-flex; align-items:center; gap:5px;"
                                 onclick="markUnpaidPaid(${sale.sale_id}, '${escapeHtml(sale.invoice_number)}')">
                             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
@@ -86,12 +86,12 @@ function renderUnpaidGroups(groups) {
 
     if (!groups.length) {
         container.innerHTML = `
-            <div style="text-align:center; padding:40px 20px; background:#fff; border-radius:16px; border:1px dashed #cbd5e1;">
-                <div style="width:48px; height:48px; border-radius:50%; background:#d1fae5; display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">
+            <div style="text-align:center; padding:40px 20px; background:var(--card-bg); border-radius:16px; border:1px dashed var(--border-strong);">
+                <div style="width:48px; height:48px; border-radius:50%; background:var(--tint-success); display:flex; align-items:center; justify-content:center; margin:0 auto 12px;">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
                 </div>
-                <h3 style="color:#059669; font-size:1.1rem; font-weight:700;">Tidak ada tagihan tertunggak</h3>
-                <p style="color:#94a3b8; font-size:0.85rem; margin-top:2px;">Semua pesanan sudah dibayar oleh pelanggan.</p>
+                <h3 style="color:var(--success-text); font-size:1.1rem; font-weight:700;">Tidak ada tagihan tertunggak</h3>
+                <p style="color:var(--text-faint); font-size:0.85rem; margin-top:2px;">Semua pesanan sudah dibayar oleh pelanggan.</p>
             </div>`;
         return;
     }
@@ -101,7 +101,7 @@ function renderUnpaidGroups(groups) {
         const name = escapeHtml(group.customer_name);
         const phone = canCall
             ? escapeHtml(group.customer_phone)
-            : '<span style="color:#dc2626;">nomor tidak valid</span>';
+            : '<span style="color:var(--danger-text);">nomor tidak valid</span>';
 
         const actions = canCall ? `
             <a href="${escapeHtml(group.tel_link)}" class="btn btn-primary btn-sm" style="display:inline-flex; align-items:center; gap:5px;">
@@ -124,14 +124,14 @@ function renderUnpaidGroups(groups) {
             <div class="unpaid-group">
                 <div class="unpaid-group-head">
                     <div style="min-width:0;">
-                        <div style="font-weight:800; font-size:1rem; color:#0f172a; overflow-wrap:anywhere;">${name}</div>
-                        <div style="font-size:0.82rem; color:#64748b; margin-top:2px; overflow-wrap:anywhere; display:flex; align-items:center; gap:5px;">
+                        <div style="font-weight:800; font-size:1rem; color:var(--text-main); overflow-wrap:anywhere;">${name}</div>
+                        <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px; overflow-wrap:anywhere; display:flex; align-items:center; gap:5px;">
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
                             ${phone}</div>
-                        <div style="font-size:0.75rem; color:#94a3b8; margin-top:2px;">${count}</div>
+                        <div style="font-size:0.75rem; color:var(--text-faint); margin-top:2px;">${count}</div>
                     </div>
                     <div style="text-align:right; flex-shrink:0;">
-                        <div style="font-weight:800; font-size:1.05rem; color:#dc2626;">${formatRupiah(group.total_amount)}</div>
+                        <div style="font-weight:800; font-size:1.05rem; color:var(--danger-text);">${formatRupiah(group.total_amount)}</div>
                         <div style="display:flex; gap:6px; margin-top:8px; flex-wrap:wrap; justify-content:flex-end;">${actions}</div>
                     </div>
                 </div>
@@ -152,17 +152,17 @@ async function loadUnpaid() {
             renderUnpaidGroups(result.data.groups);
         } else if (container) {
             container.innerHTML = `
-                <div style="text-align:center; padding:40px 20px; background:#fff; border-radius:16px; border:2px solid #fecaca;">
-                    <h3 style="color:#dc2626; font-size:1rem; font-weight:700;">Gagal memuat tagihan</h3>
-                    <p style="color:#94a3b8; font-size:0.82rem; margin-top:4px;">${escapeHtml(result.message || 'Coba muat ulang halaman.')}</p>
+                <div style="text-align:center; padding:40px 20px; background:var(--card-bg); border-radius:16px; border:2px solid var(--tint-danger-border);">
+                    <h3 style="color:var(--danger-text); font-size:1rem; font-weight:700;">Gagal memuat tagihan</h3>
+                    <p style="color:var(--text-faint); font-size:0.82rem; margin-top:4px;">${escapeHtml(result.message || 'Coba muat ulang halaman.')}</p>
                 </div>`;
         }
     } catch (e) {
         if (container) {
             container.innerHTML = `
-                <div style="text-align:center; padding:40px 20px; background:#fff; border-radius:16px; border:2px solid #fecaca;">
-                    <h3 style="color:#dc2626; font-size:1rem; font-weight:700;">Koneksi bermasalah</h3>
-                    <p style="color:#94a3b8; font-size:0.82rem; margin-top:4px;">${escapeHtml(e.message)}</p>
+                <div style="text-align:center; padding:40px 20px; background:var(--card-bg); border-radius:16px; border:2px solid var(--tint-danger-border);">
+                    <h3 style="color:var(--danger-text); font-size:1rem; font-weight:700;">Koneksi bermasalah</h3>
+                    <p style="color:var(--text-faint); font-size:0.82rem; margin-top:4px;">${escapeHtml(e.message)}</p>
                 </div>`;
         }
     }

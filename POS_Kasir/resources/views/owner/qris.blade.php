@@ -13,8 +13,8 @@
         <div class="info-card">
             <span class="icon-chip icon-chip-lg icon-chip-blue"><x-icon name="credit-card" /></span>
             <div>
-                <h2 style="font-size: 1.15rem; font-weight: 800; color: #1e3a8a; margin-bottom: 4px;">QRIS-ify Gateway (Verified Auto-Paid) + Fallback QR Dinamis Lokal</h2>
-                <p style="font-size: 0.85rem; color: #475569; line-height: 1.5;">
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--info-text); margin-bottom: 4px;">QRIS-ify Gateway (Verified Auto-Paid) + Fallback QR Dinamis Lokal</h2>
+                <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
                     Sistem ini menggunakan <strong>QRIS-ify API</strong> untuk membuat QRIS Dinamis dengan nominal pas otomatis. Ketika pelanggan membayar, status pesanan <strong>berubah LUNAS secara otomatis</strong> via Webhook. Jika QRIS-ify tidak tersedia, sistem akan fallback ke generator QRIS lokal.
                 </p>
             </div>
@@ -24,14 +24,14 @@
         <div class="card p-4" style="margin-bottom: 24px; border: 2px solid #10b981; box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.1);">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
                 <div style="display:flex; align-items:center; gap:10px;">
-                    <span class="icon-chip icon-chip-green" style="color:#059669; background:#d1fae5;"><x-icon name="zap" /></span>
+                    <span class="icon-chip icon-chip-green" style="color:var(--success-text); background:var(--tint-success);"><x-icon name="zap" /></span>
                     <div>
-                        <h3 style="font-size: 1.05rem; font-weight: 800; color: #0f172a; margin:0;">QRIS-ify API Gateway (Auto-Verified)</h3>
-                        <p style="font-size: 0.8rem; color: #64748b; margin: 2px 0 0;">Bayar QRIS → LUNAS otomatis. Tanpa klik kasir.</p>
+                        <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin:0;">QRIS-ify API Gateway (Auto-Verified)</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;">Bayar QRIS → LUNAS otomatis. Tanpa klik kasir.</p>
                     </div>
                 </div>
                 <div style="display:flex; align-items:center; gap:8px;">
-                    <span id="qrisifyStatusBadge" class="brand-badge" style="background:#d1fae5; color:#059669;"><x-icon name="zap" /> Active</span>
+                    <span id="qrisifyStatusBadge" class="brand-badge" style="background:var(--tint-success); color:var(--success-text);"><x-icon name="zap" /> Active</span>
                     <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem; font-weight:600;">
                         <input type="checkbox" id="qrisifyToggle" onchange="toggleQrisify(this)" style="width:18px; height:18px;">
                         Aktifkan QRIS-ify
@@ -61,20 +61,20 @@
         <div class="qris-grid">
             <!-- Left: Settings Form -->
             <div class="card p-4">
-                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: #0f172a;" class="with-icon"><x-icon name="sliders" /> Payload QRIS Statis Toko Anda</h3>
+                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: var(--text-main);" class="with-icon"><x-icon name="sliders" /> Payload QRIS Statis Toko Anda</h3>
 
                 <!-- QRIS Physical Image Preview (from uploaded merchant file) -->
-                <div id="qrisPhysicalPreview" style="text-align:center; margin-bottom:16px; padding:14px; background:#fefce8; border:1px dashed #f59e0b; border-radius:12px;">
-                    <div style="font-size:0.75rem; font-weight:700; color:#92400e; margin-bottom:8px;"><x-icon name="camera" /> QRIS Fisik Merchant (Auto-decoded dari foto Anda)</div>
+                <div id="qrisPhysicalPreview" style="text-align:center; margin-bottom:16px; padding:14px; background:var(--tint-warning); border:1px dashed #f59e0b; border-radius:12px;">
+                    <div style="font-size:0.75rem; font-weight:700; color:var(--warning-text); margin-bottom:8px;"><x-icon name="camera" /> QRIS Fisik Merchant (Auto-decoded dari foto Anda)</div>
                     <img src="{{ asset_versioned('assets/images/merchant_qris.jpg') }}" alt="QRIS Fisik Merchant" style="max-width:180px; border-radius:10px; border:2px solid #f59e0b; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
-                    <div style="font-size:0.72rem; color:#78350f; margin-top:6px;"><x-icon name="check-circle" /> String QRIS berhasil dibaca otomatis dari foto ini</div>
+                    <div style="font-size:0.72rem; color:var(--warning-text); margin-top:6px;"><x-icon name="check-circle" /> String QRIS berhasil dibaca otomatis dari foto ini</div>
                 </div>
 
                 <form onsubmit="saveQrisSettings(event)">
                     <div class="form-group">
                         <label class="form-label" for="staticQrisInput">Raw String QRIS Statis (EMVCo Payload):</label>
                         <textarea id="staticQrisInput" class="form-control" rows="4" placeholder="00020101021126600014ID.LINKAJA.WWW..." required style="font-family: monospace; font-size: 0.78rem; word-break: break-all;"></textarea>
-                        <span style="font-size: 0.75rem; color: #64748b; margin-top: 4px; display: block;">
+                        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: block;">
                             <x-icon name="lightbulb" /> String di atas didapat otomatis dari foto QRIS fisik toko Anda. Anda bisa memperbaruinya kapan saja jika QRIS berubah.
                         </span>
                     </div>
@@ -90,12 +90,12 @@
                 </form>
 
                 <!-- Parsed Info Box -->
-                <div id="parsedInfoBox" style="margin-top: 16px; padding: 14px; background: #f0fdf4; border-radius: 12px; border: 1px solid #86efac; display: none;">
-                    <div style="display:flex; align-items:center; gap:6px; font-weight: 800; font-size: 0.85rem; color: #166534; margin-bottom: 10px;">
+                <div id="parsedInfoBox" style="margin-top: 16px; padding: 14px; background: var(--tint-success); border-radius: 12px; border: 1px solid var(--tint-success-border); display: none;">
+                    <div style="display:flex; align-items:center; gap:6px; font-weight: 800; font-size: 0.85rem; color: var(--success-text); margin-bottom: 10px;">
                         <x-icon name="check-circle" /> QRIS Terverifikasi &amp; Aktif
                     </div>
-                    <div style="font-size: 0.85rem; line-height: 1.9; color:#15803d;">
-                        <div><x-icon name="store" /> Merchant: <strong id="parsedMerchantName" style="color: #166534;">-</strong></div>
+                    <div style="font-size: 0.85rem; line-height: 1.9; color:var(--success-text);">
+                        <div><x-icon name="store" /> Merchant: <strong id="parsedMerchantName" style="color: var(--success-text);">-</strong></div>
                         <div><x-icon name="map-pin" /> Kota: <strong id="parsedCity">-</strong></div>
                         <div><x-icon name="mail" /> Kode Pos: <strong id="parsedPostal">-</strong></div>
                     </div>
@@ -104,8 +104,8 @@
 
             <!-- Right: Dynamic Simulator & Tester -->
             <div class="card p-4">
-                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: #0f172a;" class="with-icon"><x-icon name="flask" /> Simulator &amp; Uji Dynamic QRIS</h3>
-                <p style="font-size: 0.85rem; color: #64748b; margin-bottom: 14px;">
+                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: var(--text-main);" class="with-icon"><x-icon name="flask" /> Simulator &amp; Uji Dynamic QRIS</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
                     Uji coba generate QRIS dengan nominal tertentu dan scan dengan aplikasi e-Wallet (BCA, GoPay, OVO, Dana, ShopeePay) untuk memastikan nominal otomatis terkunci.
                 </p>
 
@@ -120,19 +120,19 @@
                 </div>
 
                 <!-- Dynamic QR Output Display -->
-                <div id="dynamicQrResult" style="text-align: center; padding: 20px; background: #f8fafc; border-radius: 16px; border: 1px dashed #cbd5e1;">
-                    <div id="qrLoadingText" style="color: #64748b; font-size: 0.9rem;">Klik tombol di atas untuk melihat preview QR Dinamis</div>
+                <div id="dynamicQrResult" style="text-align: center; padding: 20px; background: var(--surface-2); border-radius: 16px; border: 1px dashed var(--border-strong);">
+                    <div id="qrLoadingText" style="color: var(--text-muted); font-size: 0.9rem;">Klik tombol di atas untuk melihat preview QR Dinamis</div>
                     <div id="qrOutputContainer" style="display: none;">
                         <div class="qris-badge-official">
-                            <span style="font-weight: 800; color: #dc2626;">QRIS</span>
-                            <span style="font-size: 0.75rem; color: #475569;">Pembayaran Digital Terverifikasi</span>
+                            <span style="font-weight: 800; color: var(--danger-text);">QRIS</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Pembayaran Digital Terverifikasi</span>
                         </div>
-                        <img id="testQrImage" src="" alt="Dynamic QRIS" style="width: 200px; height: 200px; border-radius: 12px; margin: 12px auto; display: block; background: #fff; padding: 8px; border: 1px solid #e2e8f0; box-shadow: var(--shadow-sm);">
+                        <img id="testQrImage" src="" alt="Dynamic QRIS" style="width: 200px; height: 200px; border-radius: 12px; margin: 12px auto; display: block; background: var(--card-bg); padding: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
 
-                        <div style="font-size: 1.25rem; font-weight: 800; color: #2563eb;" id="testFormattedAmount">Rp 25.000</div>
-                        <div style="font-size: 0.75rem; color: #059669; font-weight: 700; margin-top: 2px;"><x-icon name="check-circle" /> Tag 54 &amp; CRC16 Valid</div>
+                        <div style="font-size: 1.25rem; font-weight: 800; color: var(--info-text);" id="testFormattedAmount">Rp 25.000</div>
+                        <div style="font-size: 0.75rem; color: var(--success-text); font-weight: 700; margin-top: 2px;"><x-icon name="check-circle" /> Tag 54 &amp; CRC16 Valid</div>
 
-                        <div style="margin-top: 14px; text-align: left; background: #fff; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; font-size: 0.75rem; font-family: monospace; word-break: break-all;" id="testDynamicString"></div>
+                        <div style="margin-top: 14px; text-align: left; background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.75rem; font-family: monospace; word-break: break-all;" id="testDynamicString"></div>
                     </div>
                 </div>
             </div>
@@ -144,39 +144,39 @@
                 <div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span class="icon-chip icon-chip-blue"><x-icon name="plug" /></span>
-                        <h3 style="font-size: 1.2rem; font-weight: 800; color: #0f172a; margin:0;">Integrasi API Webhook Otomatis (Auto-Lunas)</h3>
+                        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-main); margin:0;">Integrasi API Webhook Otomatis (Auto-Lunas)</h3>
                     </div>
-                    <p style="font-size: 0.85rem; color: #64748b; margin-top: 4px;">
+                    <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
                         Gunakan endpoint ini untuk memverifikasi pembayaran secara otomatis tanpa kasir klik manual. Cocok untuk bot forwarder notifikasi HP atau Payment Gateway.
                     </p>
                 </div>
-                <span class="brand-badge badge-food" style="background:#eff6ff; color:#2563eb; font-size:0.75rem; border:1px solid #bfdbfe;">
+                <span class="brand-badge badge-food" style="background:var(--tint-info); color:var(--info-text); font-size:0.75rem; border:1px solid var(--tint-info-border);">
                     <x-icon name="zap" /> Universal Webhook Active
                 </span>
             </div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
                 <!-- Left: Webhook Credentials -->
-                <div style="background:#f8fafc; padding:18px; border-radius:14px; border:1px solid #e2e8f0;">
-                    <h4 style="font-size:0.95rem; font-weight:700; color:#334155; margin-bottom:14px;" class="with-icon"><x-icon name="key" /> Kredensial Webhook</h4>
+                <div style="background:var(--surface-2); padding:18px; border-radius:14px; border:1px solid var(--border-color);">
+                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--text-main); margin-bottom:14px;" class="with-icon"><x-icon name="key" /> Kredensial Webhook</h4>
 
                     <div class="form-group mb-3">
                         <label class="form-label" for="webhookUrlInput" style="font-size:0.8rem;">Endpoint URL Webhook (POST):</label>
                         <div style="display:flex; gap:6px;">
-                            <input type="text" id="webhookUrlInput" class="form-control" readonly style="font-family:monospace; font-size:0.8rem; background:#fff;">
+                            <input type="text" id="webhookUrlInput" class="form-control" readonly style="font-family:monospace; font-size:0.8rem; background:var(--card-bg);">
                             <button type="button" class="btn btn-outline btn-sm" onclick="copyToClipboard('webhookUrlInput', 'URL Webhook disalin!')"><x-icon name="copy" /> Salin</button>
                         </div>
                     </div>
 
                     <div class="form-group mb-3">
                         <label class="form-label" style="font-size:0.8rem;">Header Verifikasi:</label>
-                        <input type="text" class="form-control" readonly value="X-Webhook-Secret" style="font-family:monospace; font-size:0.8rem; background:#fff;">
+                        <input type="text" class="form-control" readonly value="X-Webhook-Secret" style="font-family:monospace; font-size:0.8rem; background:var(--card-bg);">
                     </div>
 
                     <div class="form-group mb-3">
                         <label class="form-label" for="webhookSecretInput" style="font-size:0.8rem;">Webhook Secret Key:</label>
                         <div style="display:flex; gap:6px;">
-                            <input type="password" id="webhookSecretInput" class="form-control" style="font-family:monospace; font-size:0.8rem; background:#fff;">
+                            <input type="password" id="webhookSecretInput" class="form-control" style="font-family:monospace; font-size:0.8rem; background:var(--card-bg);">
                             <button type="button" class="btn btn-outline btn-sm" onclick="toggleSecretVisibility()" aria-label="Tampilkan secret"><x-icon name="eye" /></button>
                             <button type="button" class="btn btn-outline btn-sm" onclick="copyToClipboard('webhookSecretInput', 'Secret disalin!')"><x-icon name="copy" /> Salin</button>
                         </div>
@@ -193,15 +193,15 @@
                 </div>
 
                 <!-- Right: Simulator / Direct Tester -->
-                <div style="background:#f0fdf4; padding:18px; border-radius:14px; border:1px solid #bbf7d0;">
-                    <h4 style="font-size:0.95rem; font-weight:700; color:#166534; margin-bottom:14px;" class="with-icon"><x-icon name="flask" /> Simulator / Tester Webhook</h4>
-                    <p style="font-size:0.8rem; color:#15803d; margin-bottom:12px;">
+                <div style="background:var(--tint-success); padding:18px; border-radius:14px; border:1px solid var(--tint-success-border);">
+                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--success-text); margin-bottom:14px;" class="with-icon"><x-icon name="flask" /> Simulator / Tester Webhook</h4>
+                    <p style="font-size:0.8rem; color:var(--success-text); margin-bottom:12px;">
                         Uji coba kirim sinyal webhook langsung untuk melunasi salah satu pesanan secara otomatis:
                     </p>
 
                     <div class="form-group mb-3">
                         <label class="form-label" for="testWebhookInvoice" style="font-size:0.8rem;">Nomor Invoice Transaksi:</label>
-                        <input type="text" id="testWebhookInvoice" class="form-control" placeholder="Contoh: INV-20260925-..." style="background:#fff;">
+                        <input type="text" id="testWebhookInvoice" class="form-control" placeholder="Contoh: INV-20260925-..." style="background:var(--card-bg);">
                     </div>
 
                     <button type="button" class="btn btn-success" style="width:100%; margin-top:6px;" onclick="runWebhookTest()">
@@ -213,9 +213,9 @@
             </div>
 
             <!-- Bottom: Quick Android / Gateway Guide -->
-            <div style="margin-top:20px; padding:16px; background:#fff; border-radius:12px; border:1px dashed #cbd5e1;">
-                <div style="font-weight:700; font-size:0.85rem; color:#334155; margin-bottom:6px;"><x-icon name="smartphone" /> Panduan Menghubungkan ke HP Kasir (Otomatis 100%):</div>
-                <div style="font-size:0.8rem; color:#475569; line-height:1.6;">
+            <div style="margin-top:20px; padding:16px; background:var(--card-bg); border-radius:12px; border:1px dashed var(--border-strong);">
+                <div style="font-weight:700; font-size:0.85rem; color:var(--text-main); margin-bottom:6px;"><x-icon name="smartphone" /> Panduan Menghubungkan ke HP Kasir (Otomatis 100%):</div>
+                <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.6;">
                     1. Pasang aplikasi pembaca notifikasi di HP tempat akun GoPay / BCA Merchant terpasang (misal: <em>MacroDroid</em> atau <em>Tasker</em>).<br>
                     2. Buat pemicu (trigger): Saat ada notifikasi dari GoPay / BCA dengan kata kunci <em>"Pembayaran diterima"</em>.<br>
                     3. Buat aksi (action): Kirim HTTP POST ke <strong><span class="url-span" id="guideWhUrl">/api/webhook/payment</span></strong> dengan Header <code>X-Webhook-Secret</code> dan body JSON <code>{"message": "[notification_text]"}</code>.<br>

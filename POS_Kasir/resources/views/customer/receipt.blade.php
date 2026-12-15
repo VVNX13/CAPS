@@ -27,7 +27,8 @@
             <a href="{{ route('menu') }}" class="brand-logo">
                 <x-brand-logo size="38" /> {{ config('app.name') }}
             </a>
-            <div class="nav-actions">
+            <div class="nav-actions" style="display:flex; align-items:center; gap:8px;">
+                <x-theme-toggle />
                 <a href="{{ route('menu') }}" class="btn btn-outline btn-sm">&larr; Menu Utama</a>
             </div>
         </div>
@@ -39,8 +40,8 @@
             <div class="qris-pay-card no-print" id="qrisPaymentBox">
                 <div class="qris-header">
                     <div class="qris-brand-logo">
-                        <span style="font-size: 1.3rem; font-weight: 900; color: #dc2626; letter-spacing: 1px;">QRIS</span>
-                        <span style="font-size: 0.75rem; color: #475569; font-weight: 600;">QR Code Standar Pembayaran Nasional</span>
+                        <span style="font-size: 1.3rem; font-weight: 900; color: var(--danger-text); letter-spacing: 1px;">QRIS</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">QR Code Standar Pembayaran Nasional</span>
                     </div>
                     <div class="qris-timer" id="qrisTimerBadge"><x-icon name="clock" /> Sisa Waktu: <strong id="countdown" data-remaining-seconds="{{ $remainingSeconds }}">{{ $countdownInitial }}</strong></div>
                 </div>
@@ -53,14 +54,14 @@
                 </div>
 
                 <div class="qris-amount-box">
-                    <div style="font-size: 0.8rem; color: #64748b;">Total Nominal Tagihan (via QRIS-ify):</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">Total Nominal Tagihan (via QRIS-ify):</div>
                     <div class="qris-amount-val">{{ rupiah($qrisData['amount']) }}</div>
                     @if ((float) $qrisData['amount'] != (float) $sale->total_amount)
-                        <div style="font-size: 0.75rem; color: #94a3b8; margin-top: 2px;">
+                        <div style="font-size: 0.75rem; color: var(--text-faint); margin-top: 2px;">
                             Harga belanja {{ rupiah($sale->total_amount) }} + kode unik {{ rupiah((float) $qrisData['amount'] - (float) $sale->total_amount, false) }}
                         </div>
                     @endif
-                    <div style="font-size: 0.75rem; color: #059669; font-weight: 700; margin-top: 2px;">
+                    <div style="font-size: 0.75rem; color: var(--success-text); font-weight: 700; margin-top: 2px;">
                         <x-icon name="sparkles" /> QRIS-ify: Nominal pas otomatis terisi saat di-scan
                     </div>
                 </div>
@@ -82,7 +83,7 @@
                         <span class="pulse-dot"></span>
                         <span>Menunggu verifikasi pembayaran kasir...</span>
                     </div>
-                    <div style="font-size:0.75rem; color:#64748b; font-weight:normal; max-width:320px; line-height:1.4;">
+                    <div style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; max-width:320px; line-height:1.4;">
                         Setelah Anda selesai membayar di aplikasi e-wallet, kasir akan memverifikasi mutasi dan status struk ini akan <strong>otomatis berubah menjadi LUNAS</strong>.
                     </div>
                     <div style="display:flex; gap:8px; margin-top:4px;">
@@ -95,10 +96,10 @@
         @endif
 
         @if ($sale->isCanceled())
-            <div class="no-print" role="alert" style="background:#fef2f2; border:1px solid #fecaca; color:#b91c1c; padding:12px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem;">
+            <div class="no-print" role="alert" style="background:var(--tint-danger); border:1px solid var(--tint-danger-border); color:var(--danger-text); padding:12px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem;">
                 <strong class="with-icon"><x-icon name="x-circle" /> Pesanan ini telah dibatalkan</strong>
                 @if ($sale->canceled_at)
-                    <span style="color:#7f1d1d;">({{ $sale->canceled_at->format('d/m/Y H:i') }})</span>
+                    <span style="color:var(--danger-text);">({{ $sale->canceled_at->format('d/m/Y H:i') }})</span>
                 @endif
                 @if ($sale->cancel_reason)
                     <div style="margin-top:4px;">Alasan: {{ $sale->cancel_reason }}</div>
@@ -111,41 +112,41 @@
             <!-- Header Struk -->
             <div style="text-align:center;">
                 <x-brand-logo size="72" class="brand-logo-center" />
-                <h2 style="font-size:1.3rem; font-weight:800; color:#0f172a;">{{ config('app.name') }}</h2>
-                <p style="font-size:0.8rem; color:#64748b;">1 QR Code Self-Order &amp; POS</p>
+                <h2 style="font-size:1.3rem; font-weight:800; color:var(--text-main);">{{ config('app.name') }}</h2>
+                <p style="font-size:0.8rem; color:var(--text-muted);">1 QR Code Self-Order &amp; POS</p>
                 <div class="receipt-divider"></div>
             </div>
 
             <!-- Detail Transaksi -->
             <div style="font-size:0.85rem; line-height:1.7;">
                 <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#64748b;">No. Invoice:</span>
-                    <strong style="color:#0f172a;">{{ $sale->invoice_number }}</strong>
+                    <span style="color:var(--text-muted);">No. Invoice:</span>
+                    <strong style="color:var(--text-main);">{{ $sale->invoice_number }}</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#64748b;">Waktu:</span>
+                    <span style="color:var(--text-muted);">Waktu:</span>
                     <span>{{ $sale->created_at->format('d/m/Y H:i') }}</span>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#64748b;">Pelanggan:</span>
+                    <span style="color:var(--text-muted);">Pelanggan:</span>
                     <strong>{{ $sale->customer_name }}</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#64748b;">Layanan:</span>
+                    <span style="color:var(--text-muted);">Layanan:</span>
                     <strong>{{ $sale->service_type === 'dine_in' ? 'Makan di Tempat' : 'Bungkus (Takeaway)' }}</strong>
                 </div>
                 @if ($sale->table_number)
                     <div style="display:flex; justify-content:space-between;">
-                        <span style="color:#64748b;">No. Meja:</span>
+                        <span style="color:var(--text-muted);">No. Meja:</span>
                         <strong>{{ $sale->table_number }}</strong>
                     </div>
                 @endif
                 <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#64748b;">Metode Bayar:</span>
+                    <span style="color:var(--text-muted);">Metode Bayar:</span>
                     <strong style="text-transform:uppercase;">{{ $sale->payment_method }}</strong>
                 </div>
                 <div style="display:flex; justify-content:space-between;">
-                    <span style="color:#64748b;">Status Bayar:</span>
+                    <span style="color:var(--text-muted);">Status Bayar:</span>
                     <strong id="receiptPaymentStatus" style="color:{{ $sale->isPaid() ? '#059669' : '#dc2626' }};">
                         @if ($sale->isPaid())
                             <x-icon name="check-circle" /> LUNAS
@@ -158,13 +159,13 @@
                 </div>
                 @if ($sale->isCanceled())
                     <div style="display:flex; justify-content:space-between;">
-                        <span style="color:#64748b;">Status Pesanan:</span>
-                        <strong style="color:#dc2626;"><x-icon name="x-circle" /> DIBATALKAN</strong>
+                        <span style="color:var(--text-muted);">Status Pesanan:</span>
+                        <strong style="color:var(--danger-text);"><x-icon name="x-circle" /> DIBATALKAN</strong>
                     </div>
                 @endif
                 @if ($sale->notes)
                     <div style="display:flex; justify-content:space-between; margin-top:4px;">
-                        <span style="color:#64748b;">Catatan:</span>
+                        <span style="color:var(--text-muted);">Catatan:</span>
                         <span style="font-style:italic;">{{ $sale->notes }}</span>
                     </div>
                 @endif
@@ -174,24 +175,24 @@
 
             <!-- List Menu yang Dipesan -->
             <div style="font-size:0.85rem;">
-                <div style="font-weight:700; margin-bottom:8px; color:#334155;">Daftar Pesanan:</div>
+                <div style="font-weight:700; margin-bottom:8px; color:var(--text-main);">Daftar Pesanan:</div>
                 @foreach ($items as $item)
                     <div style="display:flex; justify-content:space-between; margin-bottom:8px;">
                         <div>
-                            <div style="font-weight:600; color:#0f172a;">{{ $item['product_name'] }}</div>
-                            <div style="font-size:0.75rem; color:#64748b;">
+                            <div style="font-weight:600; color:var(--text-main);">{{ $item['product_name'] }}</div>
+                            <div style="font-size:0.75rem; color:var(--text-muted);">
                                 {{ $item['quantity'] }} x {{ rupiah($item['unit_price']) }}
                                 <span class="brand-badge {{ $item['owner_type'] === 'makanan' ? 'badge-food' : 'badge-drink' }}" style="font-size:0.65rem; padding:1px 6px;">
                                     {{ ucfirst($item['owner_type']) }}
                                 </span>
                             </div>
                             @if (!empty($item['notes']))
-                                <div style="font-size:0.725rem; color:#92400e; background:#fef3c7; padding:2px 6px; border-radius:4px; display:inline-block; margin-top:3px;">
+                                <div style="font-size:0.725rem; color:var(--warning-text); background:var(--tint-warning); padding:2px 6px; border-radius:4px; display:inline-block; margin-top:3px;">
                                     <x-icon name="file-text" /> {{ $item['notes'] }}
                                 </div>
                             @endif
                         </div>
-                        <div style="font-weight:700; color:#0f172a;">{{ rupiah($item['subtotal']) }}</div>
+                        <div style="font-weight:700; color:var(--text-main);">{{ rupiah($item['subtotal']) }}</div>
                     </div>
                 @endforeach
             </div>
@@ -201,10 +202,10 @@
             @if ((float) $sale->discount_amount > 0)
                 <div style="font-size:0.85rem; line-height:1.7; margin-bottom:4px;">
                     <div style="display:flex; justify-content:space-between;">
-                        <span style="color:#64748b;">Subtotal:</span>
+                        <span style="color:var(--text-muted);">Subtotal:</span>
                         <span>{{ rupiah($sale->subtotal_amount) }}</span>
                     </div>
-                    <div style="display:flex; justify-content:space-between; color:#047857; font-weight:700;">
+                    <div style="display:flex; justify-content:space-between; color:var(--success-text); font-weight:700;">
                         <span>{{ $sale->discount_note ?: 'Diskon' }}:</span>
                         <span>-{{ rupiah($sale->discount_amount) }}</span>
                     </div>
@@ -214,13 +215,13 @@
             <!-- Total Amount -->
             <div style="display:flex; justify-content:space-between; align-items:center; font-size:1.15rem; font-weight:800;">
                 <span>TOTAL AKHIR:</span>
-                <span style="color:var(--primary);">{{ rupiah($sale->total_amount) }}</span>
+                <span style="color:var(--primary-text);">{{ rupiah($sale->total_amount) }}</span>
             </div>
 
             @if ($sale->payment_method === 'cash' && $sale->cash_received !== null)
                 <div style="font-size:0.85rem; line-height:1.7; margin-top:6px;">
                     <div style="display:flex; justify-content:space-between;">
-                        <span style="color:#64748b;">Tunai Diterima:</span>
+                        <span style="color:var(--text-muted);">Tunai Diterima:</span>
                         <span>{{ rupiah($sale->cash_received) }}</span>
                     </div>
                     <div style="display:flex; justify-content:space-between; font-weight:700;">
@@ -235,8 +236,8 @@
             <!-- QR Code Struk & Terima Kasih -->
             <div style="text-align:center; padding:8px 0;">
                 <img src="https://api.qrserver.com/v1/create-qr-code/?size=110x110&data={{ urlencode($receiptUrl) }}" alt="QR Invoice" style="border-radius:8px; margin-bottom:6px;">
-                <p style="font-size:0.75rem; color:#64748b;">Scan untuk cek status pesanan kapan saja</p>
-                <p style="font-size:0.85rem; font-weight:700; margin-top:8px; color:#1e293b;">Terima Kasih & Selamat Menikmati!</p>
+                <p style="font-size:0.75rem; color:var(--text-muted);">Scan untuk cek status pesanan kapan saja</p>
+                <p style="font-size:0.85rem; font-weight:700; margin-top:8px; color:var(--text-main);">Terima Kasih & Selamat Menikmati!</p>
             </div>
 
             <!-- Tombol Aksi Mobile Friendly -->
@@ -367,10 +368,10 @@
                         const qrisBox = document.getElementById('qrisPaymentBox');
                         if (qrisBox) {
                             qrisBox.innerHTML = `
-                                <div style="text-align:center; padding:20px; background:#ecfdf5; border-radius:16px; border:2px solid #10b981;">
+                                <div style="text-align:center; padding:20px; background:var(--tint-success); border-radius:16px; border:2px solid #10b981;">
                                     ${icon('check-circle', 'icon-hero-success')}
-                                    <h3 style="color:#065f46; font-size:1.25rem; font-weight:800;">Pembayaran QRIS Berhasil!</h3>
-                                    <p style="color:#047857; font-size:0.9rem; margin-top:4px;">Pesanan Anda telah diteruskan ke bagian dapur untuk segera diproses.</p>
+                                    <h3 style="color:var(--success-text); font-size:1.25rem; font-weight:800;">Pembayaran QRIS Berhasil!</h3>
+                                    <p style="color:var(--success-text); font-size:0.9rem; margin-top:4px;">Pesanan Anda telah diteruskan ke bagian dapur untuk segera diproses.</p>
                                 </div>
                             `;
                         }

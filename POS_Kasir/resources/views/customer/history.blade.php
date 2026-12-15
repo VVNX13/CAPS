@@ -13,6 +13,7 @@
             </div>
 
             <div class="owner-nav-actions">
+                <x-theme-toggle />
                 <a href="{{ route('menu') }}" class="btn btn-primary btn-sm"><x-icon name="coffee" /> Pesan Lagi</a>
             </div>
         </div>
@@ -21,14 +22,14 @@
     <main class="container" style="max-width:720px;">
         <div class="owner-welcome-card">
             <div>
-                <h2 style="font-size:1.2rem; font-weight:800; color:#0f172a;">Cek pesanan Anda</h2>
-                <p style="font-size:0.85rem; color:#64748b; margin-top:2px;">
+                <h2 style="font-size:1.2rem; font-weight:800; color:var(--text-main);">Cek pesanan Anda</h2>
+                <p style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">
                     Masukkan nomor WhatsApp yang Anda pakai saat memesan.
                 </p>
             </div>
         </div>
 
-        <div class="card" style="background:#fff; border-radius:16px; padding:18px; border:1px solid #e2e8f0; margin-bottom:18px;">
+        <div class="card" style="background:var(--card-bg); border-radius:16px; padding:18px; border:1px solid var(--border-color); margin-bottom:18px;">
             <form id="historyForm" style="display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end;">
                 <div class="form-group" style="flex:1; min-width:200px; margin-bottom:0;">
                     <label class="form-label" for="historyPhone">Nomor WhatsApp</label>

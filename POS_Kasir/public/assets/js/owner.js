@@ -328,12 +328,12 @@ function renderOrderCards(orders) {
       : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1" ry="1"/></svg>`;
 
     container.innerHTML = `
-      <div style="text-align:center; padding:48px 20px; background:#fff; border-radius:16px; border:1px dashed #cbd5e1; grid-column:1/-1;">
-        <div style="width:52px;height:52px;border-radius:14px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+      <div style="text-align:center; padding:48px 20px; background:var(--card-bg); border-radius:16px; border:1px dashed var(--border-strong); grid-column:1/-1;">
+        <div style="width:52px;height:52px;border-radius:14px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
           ${emptyIcon}
         </div>
-        <h3 style="color:#64748b; font-size:1rem; font-weight:700; margin-bottom:4px;">${title}</h3>
-        <p style="color:#94a3b8; font-size:0.82rem; margin-top:0;">${hint}</p>
+        <h3 style="color:var(--text-muted); font-size:1rem; font-weight:700; margin-bottom:4px;">${title}</h3>
+        <p style="color:var(--text-faint); font-size:0.82rem; margin-top:0;">${hint}</p>
       </div>
     `;
     return;
@@ -363,8 +363,8 @@ function renderOrderCards(orders) {
     const sc = statusColors[overallStatus] || statusColors.done;
     const statusBadge = `<span class="brand-badge" style="background:${sc.bg}; color:${sc.color};">${sc.label}</span>`;
     const paymentBadge = sale.payment_status === 'paid'
-      ? `<span class="brand-badge" style="background:#e6f4ea; color:#1e7e34;">Lunas · ${(sale.payment_method || '').toUpperCase()}</span>`
-      : `<span class="brand-badge" style="background:#fff0f0; color:#c0392b;">Belum Bayar</span>`;
+      ? `<span class="brand-badge" style="background:var(--tint-success); color:var(--success-text);">Lunas · ${(sale.payment_method || '').toUpperCase()}</span>`
+      : `<span class="brand-badge" style="background:var(--tint-danger); color:var(--danger-text);">Belum Bayar</span>`;
 
     // Per-item rows
     const itemsHtml = sale.items.map(item => {
@@ -372,18 +372,18 @@ function renderOrderCards(orders) {
       const itemBadge = `<span style="font-size:0.65rem; background:${isc.bg}; color:${isc.color}; padding:1px 7px; border-radius:99px; font-weight:700;">${isc.label}</span>`;
 
       return `
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:10px 12px; background:#f8fafc; border-radius:10px; margin-bottom:6px; gap:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; padding:10px 12px; background:var(--surface-2); border-radius:10px; margin-bottom:6px; gap:10px;">
           <div style="flex:1; min-width:0;">
-            <div style="font-weight:700; font-size:0.92rem; color:#0f172a; margin-bottom:3px;">${escapeHtml(item.product_name)}</div>
+            <div style="font-weight:700; font-size:0.92rem; color:var(--text-main); margin-bottom:3px;">${escapeHtml(item.product_name)}</div>
             <div style="display:flex; flex-wrap:wrap; align-items:center; gap:5px;">
-              <span style="font-size:0.8rem; color:#64748b; font-weight:600;">${item.quantity}×</span>
+              <span style="font-size:0.8rem; color:var(--text-muted); font-weight:600;">${item.quantity}×</span>
               ${item.category_name ? `<span class="brand-badge ${item.owner_type === 'minuman' ? 'badge-drink' : 'badge-food'}" style="font-size:0.62rem; padding:1px 5px;">${escapeHtml(item.category_name)}</span>` : ''}
               ${itemBadge}
             </div>
             ${item.item_notes ? `<div class="order-item-note" style="margin-top:4px; display:flex; align-items:center; gap:4px;">${iconNote} <span>${escapeHtml(item.item_notes)}</span></div>` : ''}
           </div>
           <div style="text-align:right; flex-shrink:0;">
-            <div style="font-weight:800; color:#0f172a; font-size:0.88rem;">${formatRupiah(item.subtotal)}</div>
+            <div style="font-weight:800; color:var(--text-main); font-size:0.88rem;">${formatRupiah(item.subtotal)}</div>
             ${item.item_status === 'cooking' ? `
               <button onclick="updateStatus(${item.item_id}, 'done')" class="btn btn-success btn-sm" style="margin-top:5px; font-size:0.72rem; padding:3px 9px; display:flex; align-items:center; gap:4px;">
                 ${iconCheck} Selesai
@@ -398,15 +398,15 @@ function renderOrderCards(orders) {
       <div class="order-card" id="card-sale-${sale.sale_id}">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px;">
           <div>
-            <div style="display:flex; align-items:center; gap:7px; font-weight:800; font-size:1rem; color:#1e293b;">
-              <span style="display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:7px; background:#f1f5f9; color:#64748b;">
+            <div style="display:flex; align-items:center; gap:7px; font-weight:800; font-size:1rem; color:var(--text-main);">
+              <span style="display:flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:7px; background:var(--surface-2); color:var(--text-muted);">
                 ${isDineIn ? iconDineIn : iconTakeaway}
               </span>
               ${isDineIn ? 'Makan di Tempat' : 'Takeaway / Bungkus'}
               ${sale.table_number ? `<span class="brand-badge" style="font-weight:700;">Meja ${escapeHtml(sale.table_number)}</span>` : ''}
             </div>
-            <div style="font-size:0.76rem; color:#64748b; margin-top:4px; letter-spacing:0.01em;">
-              <span style="font-weight:600; color:#334155;">${escapeHtml(sale.invoice_number)}</span>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:4px; letter-spacing:0.01em;">
+              <span style="font-weight:600; color:var(--text-main);">${escapeHtml(sale.invoice_number)}</span>
               &ensp;·&ensp;${escapeHtml(sale.customer_name || '-')}
             </div>
           </div>
@@ -428,12 +428,12 @@ function renderOrderCards(orders) {
           </div>` : ''}
 
         ${sale.notes ? `
-          <div style="font-size:0.8rem; background:#fffbeb; padding:7px 10px; border-radius:8px; margin-bottom:10px; color:#92400e; display:flex; align-items:flex-start; gap:5px;">
+          <div style="font-size:0.8rem; background:var(--tint-warning); padding:7px 10px; border-radius:8px; margin-bottom:10px; color:var(--warning-text); display:flex; align-items:flex-start; gap:5px;">
             ${iconNote}
             <span>Catatan: ${escapeHtml(sale.notes)}</span>
           </div>` : ''}
 
-        <div style="display:flex; gap:7px; justify-content:flex-end; flex-wrap:wrap; padding-top:10px; border-top:1px solid #f1f5f9; margin-top:4px;">
+        <div style="display:flex; gap:7px; justify-content:flex-end; flex-wrap:wrap; padding-top:10px; border-top:1px solid var(--border-color); margin-top:4px;">
           <a class="btn btn-outline btn-sm" href="/receipt/${encodeURIComponent(sale.invoice_number)}?print=1"
              target="_blank" rel="noopener" title="Cetak struk" style="display:flex; align-items:center; gap:5px;">
             ${iconPrint} Struk

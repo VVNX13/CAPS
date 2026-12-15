@@ -15,9 +15,10 @@
                 </div>
             </a>
             <div style="display:flex; align-items:center; gap:8px;">
-                <a href="{{ route('history') }}" class="btn btn-outline btn-sm"><x-icon name="history" /> Riwayat</a>
+                <x-theme-toggle />
+                <a href="{{ route('history') }}" class="btn btn-outline btn-sm" aria-label="Riwayat pesanan"><x-icon name="history" /> <span class="hide-xs">Riwayat</span></a>
                 <button type="button" class="btn btn-primary btn-sm" onclick="openCartModal()" style="display:inline-flex; align-items:center; gap:6px;">
-                    <x-icon name="shopping-cart" /> <span id="headerCartCount" style="background:#ffffff; color:var(--accent); font-size:0.75rem; font-weight:800; padding:1px 6px; border-radius:9999px;">0</span>
+                    <x-icon name="shopping-cart" /> <span id="headerCartCount" style="background:var(--card-bg); color:var(--primary-text); font-size:0.75rem; font-weight:800; padding:1px 6px; border-radius:9999px;">0</span>
                 </button>
             </div>
         </div>
@@ -39,7 +40,7 @@
 
     <main class="container app-content" style="padding-top:0;">
         <!-- Offline Notice -->
-        <div id="offlineBanner" style="display:none; background:#fef3c7; border:1px solid #fcd34d; color:#92400e; padding:12px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem; font-weight:600;">
+        <div id="offlineBanner" style="display:none; background:var(--tint-warning); border:1px solid var(--tint-warning-border); color:var(--warning-text); padding:12px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem; font-weight:600;">
             <x-icon name="wifi-off" /> Anda sedang offline. Menu tetap bisa dilihat, tetapi pesanan tidak bisa dikirim sampai koneksi kembali.
         </div>
 
@@ -175,10 +176,10 @@
         </div>
 
         <!-- Empty State Search Result -->
-        <div id="emptySearchState" style="display:none; text-align:center; padding: 40px 20px; background:#fff; border-radius:16px; border:1px dashed #cbd5e1; margin-top:20px;">
+        <div id="emptySearchState" style="display:none; text-align:center; padding: 40px 20px; background:var(--card-bg); border-radius:16px; border:1px dashed var(--border-strong); margin-top:20px;">
             <x-icon name="search" class="icon-empty-state" />
-            <h3 style="font-weight:700; color:#475569;">Menu Tidak Ditemukan</h3>
-            <p style="font-size:0.85rem; color:#94a3b8;">Coba cari dengan kata kunci lain.</p>
+            <h3 style="font-weight:700; color:var(--text-muted);">Menu Tidak Ditemukan</h3>
+            <p style="font-size:0.85rem; color:var(--text-faint);">Coba cari dengan kata kunci lain.</p>
         </div>
     </main>
 
@@ -186,7 +187,7 @@
     <div class="modal-overlay" id="productPreviewModal" onclick="if(event.target.id==='productPreviewModal') closeProductPreview()">
         <div class="modal-box modal-bottom-sheet" onclick="event.stopPropagation()">
             <div class="modal-sheet-handle"></div>
-            <div id="previewImgWrap" style="position:relative; width:100%; height:200px; background:#f1f5f9; overflow:hidden;"></div>
+            <div id="previewImgWrap" style="position:relative; width:100%; height:200px; background:var(--surface-2); overflow:hidden;"></div>
             <div class="modal-body pv-body">
                 <div class="pv-head">
                     <div>
@@ -244,8 +245,8 @@
 
             <div class="modal-header">
                 <div>
-                    <h3 style="font-size:1.15rem; font-weight:800; color:#0f172a;">Keranjang Pesanan</h3>
-                    <p style="font-size:0.75rem; color:#64748b; margin-top:2px;">Periksa item sebelum mengirim pesanan</p>
+                    <h3 style="font-size:1.15rem; font-weight:800; color:var(--text-main);">Keranjang Pesanan</h3>
+                    <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Periksa item sebelum mengirim pesanan</p>
                 </div>
                 <button type="button" class="btn btn-outline modal-close-btn" onclick="closeCartModal()" aria-label="Tutup keranjang"></button>
             </div>
@@ -273,8 +274,8 @@
                     </div>
 
                     <div class="cart-total-bar">
-                        <span style="font-weight:700; color:#475569;">Total Bayar:</span>
-                        <span id="modalCartTotal" style="color:var(--primary); font-size:1.25rem; font-weight:800;">Rp 0</span>
+                        <span style="font-weight:700; color:var(--text-muted);">Total Bayar:</span>
+                        <span id="modalCartTotal" style="color:var(--primary-text); font-size:1.25rem; font-weight:800;">Rp 0</span>
                     </div>
 
                     <!-- Pilihan Layanan -->

@@ -24,13 +24,13 @@
         .stk-page-title {
             font-size: 1.35rem;
             font-weight: 800;
-            color: var(--text-main, #0f172a);
+            color: var(--text-main, var(--text-main));
             letter-spacing: -0.02em;
             line-height: 1.2;
         }
         .stk-page-sub {
             font-size: 0.8rem;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             margin-top: 3px;
             font-weight: 500;
         }
@@ -53,38 +53,38 @@
             left: 10px;
             top: 50%;
             transform: translateY(-50%);
-            color: #94a3b8;
+            color: var(--text-faint);
             pointer-events: none;
         }
         .stk-search-input {
             width: 100%;
             padding: 8px 12px 8px 32px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
             font-size: 0.82rem;
-            background: #fff;
-            color: var(--text-main, #0f172a);
+            background: var(--card-bg);
+            color: var(--text-main, var(--text-main));
             outline: none;
             transition: border-color .15s;
         }
-        .stk-search-input:focus { border-color: var(--primary, #25382d); }
+        .stk-search-input:focus { border-color: var(--primary, var(--primary)); }
 
         .stk-refresh-btn {
             display: inline-flex;
             align-items: center;
             gap: 6px;
             padding: 8px 14px;
-            border: 1px solid #e2e8f0;
+            border: 1px solid var(--border-color);
             border-radius: 8px;
-            background: #fff;
+            background: var(--card-bg);
             font-size: 0.8rem;
             font-weight: 600;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             cursor: pointer;
             transition: all .15s;
             white-space: nowrap;
         }
-        .stk-refresh-btn:hover { border-color: var(--primary, #25382d); color: var(--primary, #25382d); }
+        .stk-refresh-btn:hover { border-color: var(--primary, var(--primary)); color: var(--primary, var(--primary)); }
 
         /* KPI strip */
         .stk-kpi-strip {
@@ -96,8 +96,8 @@
         @media (max-width: 768px) { .stk-kpi-strip { grid-template-columns: repeat(2, 1fr); } }
 
         .stk-kpi {
-            background: #fff;
-            border: 1px solid #e8e4dc;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 16px 18px;
         }
@@ -106,7 +106,7 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .07em;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             margin-bottom: 6px;
         }
         .stk-kpi-value {
@@ -114,7 +114,7 @@
             font-weight: 900;
             line-height: 1.1;
         }
-        .stk-kpi-note { font-size: 0.72rem; color: var(--text-muted, #64748b); margin-top: 4px; }
+        .stk-kpi-note { font-size: 0.72rem; color: var(--text-muted, var(--text-muted)); margin-top: 4px; }
 
         /* Filter chips */
         .stk-chips {
@@ -131,16 +131,16 @@
             border-radius: 20px;
             font-size: 0.78rem;
             font-weight: 600;
-            border: 1.5px solid #e2e8f0;
-            background: #fff;
-            color: var(--text-muted, #64748b);
+            border: 1.5px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-muted, var(--text-muted));
             cursor: pointer;
             transition: all .15s;
         }
-        .stk-chip:hover { border-color: var(--primary, #25382d); color: var(--primary, #25382d); }
+        .stk-chip:hover { border-color: var(--primary, var(--primary)); color: var(--primary, var(--primary)); }
         .stk-chip.active {
-            background: var(--primary, #25382d);
-            border-color: var(--primary, #25382d);
+            background: var(--primary, var(--primary));
+            border-color: var(--primary, var(--primary));
             color: #fff;
         }
         .stk-chip-dot {
@@ -152,8 +152,8 @@
 
         /* Table */
         .stk-section {
-            background: #fff;
-            border: 1px solid #e8e4dc;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 12px;
             overflow: hidden;
         }
@@ -165,18 +165,18 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .05em;
-            color: var(--text-muted, #64748b);
-            border-bottom: 1.5px solid #e8e4dc;
-            background: #fafaf8;
+            color: var(--text-muted, var(--text-muted));
+            border-bottom: 1.5px solid var(--border-color);
+            background: var(--surface-2);
         }
         .stk-table td {
             padding: 11px 14px;
-            border-bottom: 1px solid #f0ede6;
+            border-bottom: 1px solid var(--border-color);
             vertical-align: middle;
-            color: var(--text-main, #0f172a);
+            color: var(--text-main, var(--text-main));
         }
         .stk-table tbody tr:last-child td { border-bottom: none; }
-        .stk-table tbody tr:hover { background: #fafaf8; }
+        .stk-table tbody tr:hover { background: var(--surface-2); }
 
         /* Stock level pill */
         .stk-pill {
@@ -189,9 +189,9 @@
             font-weight: 700;
         }
         .stk-pill-dot { width: 6px; height: 6px; border-radius: 50%; }
-        .stk-pill.ok   { background: #f0fdf4; color: #15803d; }
-        .stk-pill.low  { background: #fffbeb; color: #b45309; }
-        .stk-pill.out  { background: #fff5f5; color: #b91c1c; }
+        .stk-pill.ok   { background: var(--tint-success); color: var(--success-text); }
+        .stk-pill.low  { background: var(--tint-warning); color: var(--warning-text); }
+        .stk-pill.out  { background: var(--tint-danger); color: var(--danger-text); }
         .stk-pill.ok  .stk-pill-dot  { background: #15803d; }
         .stk-pill.low .stk-pill-dot  { background: #b45309; }
         .stk-pill.out .stk-pill-dot  { background: #b91c1c; }
@@ -237,22 +237,22 @@
         <div class="stk-kpi-strip">
             <div class="stk-kpi">
                 <div class="stk-kpi-label">Total Produk</div>
-                <div id="stockTotalProducts" class="stk-kpi-value" style="color:var(--primary,#25382d);">0</div>
+                <div id="stockTotalProducts" class="stk-kpi-value" style="color:var(--primary,var(--primary));">0</div>
                 <div class="stk-kpi-note">item terdaftar</div>
             </div>
             <div class="stk-kpi">
                 <div class="stk-kpi-label">Stok Tersedia</div>
-                <div id="stockTotalInStock" class="stk-kpi-value" style="color:#15803d;">0</div>
+                <div id="stockTotalInStock" class="stk-kpi-value" style="color:var(--success-text);">0</div>
                 <div class="stk-kpi-note">stok &gt; 5</div>
             </div>
             <div class="stk-kpi">
                 <div class="stk-kpi-label">Stok Menipis</div>
-                <div id="stockTotalLow" class="stk-kpi-value" style="color:#b45309;">0</div>
+                <div id="stockTotalLow" class="stk-kpi-value" style="color:var(--warning-text);">0</div>
                 <div class="stk-kpi-note">≤ 5 porsi tersisa</div>
             </div>
             <div class="stk-kpi">
                 <div class="stk-kpi-label">Stok Habis</div>
-                <div id="stockTotalEmpty" class="stk-kpi-value" style="color:#b91c1c;">0</div>
+                <div id="stockTotalEmpty" class="stk-kpi-value" style="color:var(--danger-text);">0</div>
                 <div class="stk-kpi-note">perlu restock</div>
             </div>
         </div>
@@ -288,7 +288,7 @@
                     </tr>
                 </thead>
                 <tbody id="stockBody">
-                    <tr><td colspan="{{ $isAdmin ? 7 : 6 }}" style="text-align:center;padding:36px;color:#94a3b8;font-size:0.82rem;">Memuat data stok…</td></tr>
+                    <tr><td colspan="{{ $isAdmin ? 7 : 6 }}" style="text-align:center;padding:36px;color:var(--text-faint);font-size:0.82rem;">Memuat data stok…</td></tr>
                 </tbody>
             </table>
         </div>
@@ -298,20 +298,20 @@
     {{-- Modal Tambah Stok (Admin only) --}}
     @if ($isAdmin)
     <div id="addStockModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center;">
-        <div style="background:#fff; border-radius:16px; padding:28px 24px; width:100%; max-width:360px; margin:16px; box-shadow:0 20px 60px rgba(0,0,0,.2);">
+        <div style="background:var(--card-bg); border-radius:16px; padding:28px 24px; width:100%; max-width:360px; margin:16px; box-shadow:0 20px 60px rgba(0,0,0,.2);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
-                <div style="font-size:1rem; font-weight:800; color:#0f172a;">Tambah Stok</div>
-                <button onclick="closeAddStockModal()" style="background:none;border:none;cursor:pointer;font-size:1.3rem;color:#94a3b8;">&times;</button>
+                <div style="font-size:1rem; font-weight:800; color:var(--text-main);">Tambah Stok</div>
+                <button onclick="closeAddStockModal()" style="background:none;border:none;cursor:pointer;font-size:1.3rem;color:var(--text-faint);">&times;</button>
             </div>
-            <div id="addStockProductName" style="font-weight:700; color:#0f172a; margin-bottom:4px;"></div>
-            <div id="addStockCurrent" style="font-size:0.8rem; color:#64748b; margin-bottom:16px;"></div>
-            <label style="display:block; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:#64748b; margin-bottom:6px;">Jumlah Ditambahkan</label>
+            <div id="addStockProductName" style="font-weight:700; color:var(--text-main); margin-bottom:4px;"></div>
+            <div id="addStockCurrent" style="font-size:0.8rem; color:var(--text-muted); margin-bottom:16px;"></div>
+            <label style="display:block; font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.05em; color:var(--text-muted); margin-bottom:6px;">Jumlah Ditambahkan</label>
             <input type="number" id="addStockQty" min="1" max="9999" value="10"
-                   style="width:100%; padding:10px 12px; border:1.5px solid #e2e8f0; border-radius:8px; font-size:1rem; font-weight:700; color:#0f172a; outline:none; margin-bottom:16px;"
+                   style="width:100%; padding:10px 12px; border:1.5px solid var(--border-color); border-radius:8px; font-size:1rem; font-weight:700; color:var(--text-main); outline:none; margin-bottom:16px;"
                    onfocus="this.style.borderColor='#25382d'" onblur="this.style.borderColor='#e2e8f0'">
             <div style="display:flex; gap:8px;">
-                <button onclick="closeAddStockModal()" style="flex:1; padding:10px; border:1.5px solid #e2e8f0; border-radius:8px; background:#fff; font-weight:600; cursor:pointer;">Batal</button>
-                <button onclick="submitAddStock()" id="btnAddStockSubmit" style="flex:2; padding:10px; background:#25382d; color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Simpan</button>
+                <button onclick="closeAddStockModal()" style="flex:1; padding:10px; border:1.5px solid var(--border-color); border-radius:8px; background:var(--card-bg); font-weight:600; cursor:pointer;">Batal</button>
+                <button onclick="submitAddStock()" id="btnAddStockSubmit" style="flex:2; padding:10px; background:var(--primary); color:#fff; border:none; border-radius:8px; font-weight:700; cursor:pointer;">Simpan</button>
             </div>
         </div>
     </div>
@@ -377,7 +377,7 @@
 
         const tbody = document.getElementById('stockBody');
         if (!products.length) {
-            tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:36px;color:#94a3b8;font-size:0.82rem;">Tidak ada produk ditemukan.</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="${colCount}" style="text-align:center;padding:36px;color:var(--text-faint);font-size:0.82rem;">Tidak ada produk ditemukan.</td></tr>`;
             return;
         }
 
@@ -393,16 +393,16 @@
             }
 
             const activeBadge = p.is_active
-                ? `<span class="stk-active-badge" style="background:#f0fdf4;color:#166534;">Aktif</span>`
-                : `<span class="stk-active-badge" style="background:#fff5f5;color:#991b1b;">Nonaktif</span>`;
+                ? `<span class="stk-active-badge" style="background:var(--tint-success);color:var(--success-text);">Aktif</span>`
+                : `<span class="stk-active-badge" style="background:var(--tint-danger);color:var(--danger-text);">Nonaktif</span>`;
 
             const rowBg = p.stock <= 0 ? 'background:#fffafa;' : p.stock <= 5 ? 'background:#fffdf5;' : '';
 
             const actionCell = isAdmin ? `
                 <td style="text-align:center;">
                     <button onclick="openAddStockModal(${p.id})" style="
-                        padding:4px 12px; border:1.5px solid #25382d; border-radius:7px;
-                        background:#fff; color:#25382d; font-size:0.76rem; font-weight:700;
+                        padding:4px 12px; border:1.5px solid var(--primary); border-radius:7px;
+                        background:var(--card-bg); color:var(--primary-text); font-size:0.76rem; font-weight:700;
                         cursor:pointer; transition:all .15s;
                     " onmouseover="this.style.background='#25382d';this.style.color='#fff'"
                        onmouseout="this.style.background='#fff';this.style.color='#25382d'">
@@ -412,12 +412,12 @@
 
             html += `
                 <tr style="${rowBg}">
-                    <td style="text-align:center;color:#94a3b8;font-size:0.78rem;">${i + 1}</td>
+                    <td style="text-align:center;color:var(--text-faint);font-size:0.78rem;">${i + 1}</td>
                     <td style="font-weight:700;">${p.name}</td>
                     <td style="text-align:right;font-weight:600;">${fmt(p.price)}</td>
                     <td style="text-align:center;">
                         <span id="stockVal_${p.id}" style="font-size:1.25rem;font-weight:900;color:${p.stock <= 0 ? '#b91c1c' : p.stock <= 5 ? '#b45309' : '#15803d'};">${p.stock}</span>
-                        <div style="font-size:0.65rem;color:#94a3b8;margin-top:1px;">porsi</div>
+                        <div style="font-size:0.65rem;color:var(--text-faint);margin-top:1px;">porsi</div>
                     </td>
                     <td style="text-align:center;">
                         <span class="stk-pill ${pillClass}">

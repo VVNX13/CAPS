@@ -26,14 +26,14 @@
     font-size: 0.85rem;
     font-weight: 700;
     border: 1px solid var(--border-color);
-    background: #fff;
+    background: var(--card-bg);
     color: var(--text-muted);
     cursor: pointer;
     transition: all .18s;
 }
 .kds-tab-btn:hover {
     color: var(--text-main);
-    border-color: #94a3b8;
+    border-color: var(--border-strong);
 }
 .kds-tab-btn.active {
     background: var(--primary);
@@ -50,8 +50,8 @@
     border-radius: 10px;
     font-size: 0.7rem;
     font-weight: 800;
-    background: #f1f5f9;
-    color: #475569;
+    background: var(--surface-2);
+    color: var(--text-muted);
 }
 .kds-tab-btn.active .kds-tab-count {
     background: rgba(255,255,255,.2);
@@ -85,7 +85,7 @@
     align-items: center;
     justify-content: space-between;
     padding: 12px 16px;
-    background: #fff;
+    background: var(--card-bg);
     border: 1px solid var(--border-color);
     border-radius: var(--radius-lg);
     box-shadow: var(--shadow-sm);
@@ -105,22 +105,22 @@
     flex-shrink: 0;
 }
 .kds-section-icon.pending {
-    background: #fee2e2;
-    color: #dc2626;
+    background: var(--tint-danger);
+    color: var(--danger-text);
 }
 .kds-section-icon.cooking {
-    background: #fef3c7;
-    color: #d97706;
+    background: var(--tint-warning);
+    color: var(--warning-text);
 }
 .kds-section-title {
     font-size: 0.98rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--text-main);
     line-height: 1.2;
 }
 .kds-section-subtitle {
     font-size: 0.74rem;
-    color: #64748b;
+    color: var(--text-muted);
     margin-top: 2px;
     font-weight: 500;
 }
@@ -134,12 +134,12 @@
     font-weight: 800;
 }
 .kds-section-badge.pending {
-    background: #fee2e2;
-    color: #b91c1c;
+    background: var(--tint-danger);
+    color: var(--danger-text);
 }
 .kds-section-badge.cooking {
-    background: #fef3c7;
-    color: #b45309;
+    background: var(--tint-warning);
+    color: var(--warning-text);
 }
 
 /* ── Ticket Grid ── */
@@ -151,7 +151,7 @@
 
 /* ── Ticket Card ── */
 .kds-card {
-    background: #fff;
+    background: var(--card-bg);
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
@@ -167,7 +167,7 @@
 }
 .kds-card.card-cooking {
     border-left: 4px solid #f59e0b;
-    border-color: #fed7aa;
+    border-color: var(--tint-warning-border);
 }
 
 /* Ticket Header */
@@ -176,19 +176,19 @@
     justify-content: space-between;
     align-items: flex-start;
     padding: 14px 16px 12px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--border-color);
     gap: 10px;
 }
 .kds-card-inv {
     font-size: 0.75rem;
     font-weight: 800;
-    color: #64748b;
+    color: var(--text-muted);
     letter-spacing: 0.03em;
 }
 .kds-card-cust {
     font-size: 1rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--text-main);
     margin-top: 2px;
 }
 .kds-card-tags {
@@ -204,8 +204,8 @@
     gap: 4px;
     padding: 2px 8px;
     border-radius: 6px;
-    background: #e6f4ea;
-    color: #1e7e34;
+    background: var(--tint-success);
+    color: var(--success-text);
     font-size: 0.72rem;
     font-weight: 800;
 }
@@ -215,18 +215,18 @@
     gap: 4px;
     padding: 2px 8px;
     border-radius: 6px;
-    background: #e8edf0;
-    color: #1e3a4a;
+    background: var(--surface-2);
+    color: var(--info-text);
     font-size: 0.72rem;
     font-weight: 800;
 }
 .kds-tag-age {
     font-size: 0.7rem;
-    color: #94a3b8;
+    color: var(--text-faint);
     font-weight: 600;
 }
 .kds-tag-age.late {
-    color: #ef4444;
+    color: var(--danger-text);
     font-weight: 800;
 }
 
@@ -242,7 +242,7 @@
     justify-content: space-between;
     align-items: flex-start;
     padding: 8px 10px;
-    background: #f8fafc;
+    background: var(--surface-2);
     border-radius: var(--radius-md);
     gap: 10px;
 }
@@ -253,7 +253,7 @@
 .kds-item-name {
     font-size: 0.92rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--text-main);
     line-height: 1.3;
 }
 .kds-item-meta {
@@ -268,8 +268,8 @@
     align-items: center;
     gap: 4px;
     font-size: 0.76rem;
-    color: #9b641c;
-    background: #fff4df;
+    color: var(--warning-text);
+    background: var(--tint-warning);
     padding: 2px 7px;
     border-radius: 4px;
     margin-top: 4px;
@@ -279,8 +279,8 @@
     flex-shrink: 0;
     font-size: 0.88rem;
     font-weight: 800;
-    color: var(--primary);
-    background: #e2e8f0;
+    color: var(--primary-text);
+    background: var(--surface-2);
     padding: 3px 9px;
     border-radius: 6px;
 }
@@ -289,11 +289,11 @@
 .kds-order-note {
     margin: 0 16px 12px;
     padding: 9px 12px;
-    background: #fffbeb;
-    border: 1px solid #fde68a;
+    background: var(--tint-warning);
+    border: 1px solid var(--tint-warning-border);
     border-radius: var(--radius-md);
     font-size: 0.78rem;
-    color: #92400e;
+    color: var(--warning-text);
     display: flex;
     align-items: flex-start;
     gap: 6px;
@@ -303,7 +303,7 @@
 /* Ticket Action Bar */
 .kds-card-action {
     padding: 10px 16px 14px;
-    border-top: 1px solid #f1f5f9;
+    border-top: 1px solid var(--border-color);
 }
 .kds-card-action .btn {
     width: 100%;
@@ -320,7 +320,7 @@
 .kds-empty-box {
     text-align: center;
     padding: 36px 18px;
-    background: #fff;
+    background: var(--card-bg);
     border-radius: var(--radius-lg);
     border: 1px dashed var(--border-color);
 }
@@ -328,8 +328,8 @@
     width: 44px;
     height: 44px;
     border-radius: 50%;
-    background: #f1f5f9;
-    color: #94a3b8;
+    background: var(--surface-2);
+    color: var(--text-faint);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -338,12 +338,12 @@
 .kds-empty-title {
     font-size: 0.88rem;
     font-weight: 700;
-    color: #64748b;
+    color: var(--text-muted);
     margin-bottom: 2px;
 }
 .kds-empty-sub {
     font-size: 0.78rem;
-    color: #94a3b8;
+    color: var(--text-faint);
 }
 
 /* ── History View ── */
@@ -353,7 +353,7 @@
     gap: 14px;
 }
 .kds-history-card {
-    background: #fff;
+    background: var(--card-bg);
     border-radius: var(--radius-lg);
     border: 1px solid var(--border-color);
     box-shadow: var(--shadow-sm);
@@ -364,25 +364,25 @@
     justify-content: space-between;
     align-items: flex-start;
     margin-bottom: 10px;
-    border-bottom: 1px solid #f1f5f9;
+    border-bottom: 1px solid var(--border-color);
     padding-bottom: 8px;
 }
 .kds-history-inv {
     font-size: 0.74rem;
     font-weight: 800;
-    color: #64748b;
+    color: var(--text-muted);
 }
 .kds-history-cust {
     font-size: 0.95rem;
     font-weight: 800;
-    color: #0f172a;
+    color: var(--text-main);
     margin-top: 2px;
 }
 .kds-history-time {
     font-size: 0.72rem;
-    color: #10b981;
+    color: var(--success-text);
     font-weight: 700;
-    background: #ecfdf5;
+    background: var(--tint-success);
     padding: 2px 7px;
     border-radius: 6px;
 }
@@ -395,7 +395,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 0.82rem;
-    color: #475569;
+    color: var(--text-muted);
 }
 </style>
 
@@ -405,7 +405,7 @@
         {{-- Brand --}}
         <a href="{{ route('dapur.dashboard') }}" class="brand-logo" style="gap:8px; flex-shrink:0; text-decoration:none;">
             <x-brand-logo size="34" alt="{{ config('app.name') }}" />
-            <span style="font-weight:800; font-size:0.95rem; color:#252825; letter-spacing:-0.01em;">Dapur</span>
+            <span style="font-weight:800; font-size:0.95rem; color:var(--text-main); letter-spacing:-0.01em;">Dapur</span>
             <span class="brand-badge badge-drink" style="font-size:0.65rem; letter-spacing:0.04em;">
                 DAPUR
             </span>
@@ -413,6 +413,8 @@
 
         {{-- Actions --}}
         <div class="owner-nav-actions">
+            <x-theme-toggle class="btn-nav" />
+
             {{-- Audio Chime Toggle --}}
             <button type="button" id="btnToggleSound" class="btn btn-nav btn-primary" title="Suara Notifikasi Aktif">
                 <svg id="soundIconOn" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -439,8 +441,8 @@
     {{-- ── Welcome Card ── --}}
     <div class="owner-welcome-card">
         <div>
-            <div style="font-size:1.15rem; font-weight:800; color:#0f172a;">Halo, {{ $user->name }}</div>
-            <div style="font-size:0.82rem; color:#64748b; margin-top:3px; font-weight:500;">
+            <div style="font-size:1.15rem; font-weight:800; color:var(--text-main);">Halo, {{ $user->name }}</div>
+            <div style="font-size:0.82rem; color:var(--text-muted); margin-top:3px; font-weight:500;">
                 Monitor antrean pesanan dapur — auto-update real-time setiap 5 detik
             </div>
         </div>
@@ -698,7 +700,7 @@ function renderTicketCard(t, isCooking) {
                     </div>
                 </div>
                 <div>
-                    <span class="brand-badge" style="${isCooking ? 'background:#fef3c7; color:#b45309;' : 'background:#fee2e2; color:#b91c1c;'}">
+                    <span class="brand-badge" style="${isCooking ? 'background:var(--tint-warning); color:var(--warning-text);' : 'background:var(--tint-danger); color:var(--danger-text);'}">
                         ${isCooking ? 'Sedang Dimasak' : 'Menunggu'}
                     </span>
                 </div>
@@ -782,7 +784,7 @@ function renderHistory(history) {
 
         const itemsHtml = t.items.map(i => `
             <div class="kds-history-row">
-                <span><strong>${escapeHtml(i.product_name)}</strong>${i.item_notes ? ` <span style="font-size:0.75rem; color:#b45309;">(${escapeHtml(i.item_notes)})</span>` : ''}</span>
+                <span><strong>${escapeHtml(i.product_name)}</strong>${i.item_notes ? ` <span style="font-size:0.75rem; color:var(--warning-text);">(${escapeHtml(i.item_notes)})</span>` : ''}</span>
                 <span style="font-weight:700;">×${i.quantity}</span>
             </div>`).join('');
 

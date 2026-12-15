@@ -120,6 +120,8 @@
                 </a>
             @endif
 
+            <x-theme-toggle class="btn-nav" />
+
             {{-- Audio Chime Toggle --}}
             <button type="button" id="btnToggleSound" class="btn btn-nav btn-primary" title="Suara Notifikasi Aktif">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

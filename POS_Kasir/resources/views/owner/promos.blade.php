@@ -12,8 +12,8 @@
         <!-- Page Header -->
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-top:4px;">
             <div>
-                <div style="font-size:1.3rem; font-weight:800; color:var(--text-main,#0f172a); letter-spacing:-0.02em;">Kupon Promo</div>
-                <div style="font-size:0.8rem; color:var(--text-muted,#64748b); margin-top:3px; font-weight:500;">
+                <div style="font-size:1.3rem; font-weight:800; color:var(--text-main,var(--text-main)); letter-spacing:-0.02em;">Kupon Promo</div>
+                <div style="font-size:0.8rem; color:var(--text-muted,var(--text-muted)); margin-top:3px; font-weight:500;">
                     Kupon dapat dimasukkan pelanggan saat checkout, atau dipasang kasir sebelum tagihan dibayar.
                 </div>
             </div>
@@ -31,7 +31,7 @@
         <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="promoModalTitle">
             <div class="modal-sheet-handle"></div>
             <div class="modal-header">
-                <h3 id="promoModalTitle" style="font-weight:800; font-size:1.15rem; color:#0f172a;">Kupon Baru</h3>
+                <h3 id="promoModalTitle" style="font-weight:800; font-size:1.15rem; color:var(--text-main);">Kupon Baru</h3>
                 <button type="button" class="btn btn-outline modal-close-btn" onclick="closePromoModal()" aria-label="Tutup">&times;</button>
             </div>
             <form onsubmit="savePromo(event)">
@@ -91,7 +91,7 @@
                         </div>
                     </div>
 
-                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:#334155; cursor:pointer;">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; color:var(--text-main); cursor:pointer;">
                         <input type="checkbox" id="promo_active" style="width:auto;" checked> Kupon aktif
                     </label>
                 </div>
@@ -141,12 +141,12 @@
 
             if (promos.length === 0) {
                 box.innerHTML = `
-                    <div style="text-align:center; padding:48px 20px; background:#fff; border-radius:16px; border:1px dashed #cbd5e1; grid-column:1/-1;">
-                        <div style="width:48px;height:48px;border-radius:12px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
+                    <div style="text-align:center; padding:48px 20px; background:var(--card-bg); border-radius:16px; border:1px dashed var(--border-strong); grid-column:1/-1;">
+                        <div style="width:48px;height:48px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;margin:0 auto 14px;">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
                         </div>
-                        <h3 style="color:#64748b; font-size:1rem; font-weight:700; margin-bottom:4px;">Belum ada kupon promo</h3>
-                        <p style="color:#94a3b8; font-size:0.82rem;">Klik "Kupon Baru" untuk membuat kupon pertama.</p>
+                        <h3 style="color:var(--text-muted); font-size:1rem; font-weight:700; margin-bottom:4px;">Belum ada kupon promo</h3>
+                        <p style="color:var(--text-faint); font-size:0.82rem;">Klik "Kupon Baru" untuk membuat kupon pertama.</p>
                     </div>`;
                 return;
             }
@@ -161,15 +161,15 @@
                     : 'Berlaku kapan saja';
                 const usage = p.usage_limit ? `${p.used_count} / ${p.usage_limit} terpakai` : `${p.used_count} kali terpakai`;
                 const badge = p.status_note
-                    ? `<span class="brand-badge" style="background:#f1f5f9; color:#64748b;" title="${escapeHtml(p.status_note)}">Tidak berlaku</span>`
-                    : '<span class="brand-badge" style="background:#d1fae5; color:#059669;">Aktif</span>';
+                    ? `<span class="brand-badge" style="background:var(--surface-2); color:var(--text-muted);" title="${escapeHtml(p.status_note)}">Tidak berlaku</span>`
+                    : '<span class="brand-badge" style="background:var(--tint-success); color:var(--success-text);">Aktif</span>';
 
                 return `
                     <div class="promo-card ${p.status_note ? 'is-off' : ''}">
                         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
                             <div style="min-width:0;">
                                 <div class="promo-code">${escapeHtml(p.code)}</div>
-                                <div style="font-size:0.85rem; color:#475569; margin-top:2px;">${escapeHtml(p.name)}</div>
+                                <div style="font-size:0.85rem; color:var(--text-muted); margin-top:2px;">${escapeHtml(p.name)}</div>
                             </div>
                             ${badge}
                         </div>
@@ -179,7 +179,7 @@
                             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                             ${escapeHtml(period)} &bull; ${escapeHtml(usage)}
                         </div>
-                        ${p.status_note ? `<div class="promo-meta" style="color:#b45309;">${escapeHtml(p.status_note)}</div>` : ''}
+                        ${p.status_note ? `<div class="promo-meta" style="color:var(--warning-text);">${escapeHtml(p.status_note)}</div>` : ''}
                         <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
                             <button type="button" class="btn btn-outline btn-sm" onclick="openPromoModal(${p.id})" style="display:flex;align-items:center;gap:5px;">
                                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>

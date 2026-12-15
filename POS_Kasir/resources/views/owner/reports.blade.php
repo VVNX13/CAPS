@@ -24,21 +24,21 @@
         .rpt-page-title {
             font-size: 1.35rem;
             font-weight: 800;
-            color: var(--text-main, #0f172a);
+            color: var(--text-main, var(--text-main));
             letter-spacing: -0.02em;
             line-height: 1.2;
         }
         .rpt-page-sub {
             font-size: 0.8rem;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             margin-top: 3px;
             font-weight: 500;
         }
 
         /* Filter bar */
         .rpt-filter-bar {
-            background: #fff;
-            border: 1px solid #e8e4dc;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 16px 20px;
             display: flex;
@@ -59,7 +59,7 @@
             display: block;
             font-size: 0.72rem;
             font-weight: 700;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             text-transform: uppercase;
             letter-spacing: .05em;
             margin-bottom: 5px;
@@ -71,7 +71,7 @@
             align-items: center;
             gap: 6px;
             padding: 8px 18px;
-            background: var(--primary, #25382d);
+            background: var(--primary, var(--primary));
             color: #fff;
             border: none;
             border-radius: 8px;
@@ -99,14 +99,14 @@
         }
         .rpt-btn-export.excel {
             border-color: #15803d;
-            color: #15803d;
+            color: var(--success-text);
         }
-        .rpt-btn-export.excel:hover { background: #f0fdf4; }
+        .rpt-btn-export.excel:hover { background: var(--tint-success); }
         .rpt-btn-export.pdf {
             border-color: #b91c1c;
-            color: #b91c1c;
+            color: var(--danger-text);
         }
-        .rpt-btn-export.pdf:hover { background: #fff5f5; }
+        .rpt-btn-export.pdf:hover { background: var(--tint-danger); }
 
         /* KPI strip */
         .rpt-kpi-strip {
@@ -118,15 +118,15 @@
         @media (max-width: 768px) { .rpt-kpi-strip { grid-template-columns: repeat(2, 1fr); } }
 
         .rpt-kpi {
-            background: #fff;
-            border: 1px solid #e8e4dc;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 12px;
             padding: 16px 18px;
         }
         .rpt-kpi.dominant {
             grid-column: span 2;
-            background: var(--primary, #25382d);
-            border-color: var(--primary, #25382d);
+            background: var(--primary, var(--primary));
+            border-color: var(--primary, var(--primary));
             color: #fff;
         }
         .rpt-kpi-label {
@@ -134,28 +134,28 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .07em;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             margin-bottom: 6px;
         }
         .rpt-kpi.dominant .rpt-kpi-label { color: rgba(255,255,255,.65); }
         .rpt-kpi-value {
             font-size: 1.55rem;
             font-weight: 900;
-            color: var(--primary, #25382d);
+            color: var(--primary, var(--primary));
             line-height: 1.1;
         }
         .rpt-kpi.dominant .rpt-kpi-value { color: #fff; }
         .rpt-kpi-note {
             font-size: 0.72rem;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             margin-top: 4px;
         }
         .rpt-kpi.dominant .rpt-kpi-note { color: rgba(255,255,255,.55); }
 
         /* Section cards */
         .rpt-section {
-            background: #fff;
-            border: 1px solid #e8e4dc;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
             border-radius: 12px;
             margin-bottom: 16px;
             overflow: hidden;
@@ -165,7 +165,7 @@
             align-items: center;
             justify-content: space-between;
             padding: 16px 20px 14px;
-            border-bottom: 1px solid #f0ede6;
+            border-bottom: 1px solid var(--border-color);
         }
         .rpt-section-title {
             display: flex;
@@ -173,22 +173,22 @@
             gap: 8px;
             font-size: 0.88rem;
             font-weight: 800;
-            color: var(--text-main, #0f172a);
+            color: var(--text-main, var(--text-main));
             text-transform: uppercase;
             letter-spacing: .04em;
         }
-        .rpt-section-title svg { color: var(--text-muted, #64748b); }
+        .rpt-section-title svg { color: var(--text-muted, var(--text-muted)); }
         .rpt-section-body { padding: 18px 20px; }
 
         /* Trend select */
         .rpt-select {
             padding: 5px 10px;
-            border: 1px solid #ddd;
+            border: 1px solid var(--border-color);
             border-radius: 7px;
             font-size: 0.78rem;
             font-weight: 600;
-            background: #fff;
-            color: var(--text-main, #0f172a);
+            background: var(--card-bg);
+            color: var(--text-main, var(--text-main));
             cursor: pointer;
         }
 
@@ -201,17 +201,17 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .05em;
-            color: var(--text-muted, #64748b);
-            border-bottom: 1px solid #f0ede6;
+            color: var(--text-muted, var(--text-muted));
+            border-bottom: 1px solid var(--border-color);
         }
         .rpt-table td {
             padding: 9px 10px;
-            border-bottom: 1px solid #f7f5ef;
+            border-bottom: 1px solid var(--border-color);
             vertical-align: middle;
-            color: var(--text-main, #0f172a);
+            color: var(--text-main, var(--text-main));
         }
         .rpt-table tbody tr:last-child td { border-bottom: none; }
-        .rpt-table tbody tr:hover { background: #fafaf8; }
+        .rpt-table tbody tr:hover { background: var(--surface-2); }
 
         .rpt-bar-wrap {
             display: flex;
@@ -221,20 +221,20 @@
         .rpt-bar-track {
             flex: 1;
             height: 6px;
-            background: #f0ede6;
+            background: var(--surface-2);
             border-radius: 10px;
             overflow: hidden;
             min-width: 60px;
         }
         .rpt-bar-fill {
             height: 100%;
-            background: var(--primary, #25382d);
+            background: var(--primary, var(--primary));
             border-radius: 10px;
         }
         .rpt-bar-pct {
             font-size: 0.72rem;
             font-weight: 700;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             white-space: nowrap;
             min-width: 36px;
             text-align: right;
@@ -245,7 +245,7 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .05em;
-            color: var(--text-muted, #64748b);
+            color: var(--text-muted, var(--text-muted));
             padding: 14px 0 8px;
         }
 
@@ -258,17 +258,17 @@
             font-weight: 700;
             text-transform: uppercase;
             letter-spacing: .05em;
-            color: var(--text-muted, #64748b);
-            border-bottom: 1.5px solid #e8e4dc;
-            background: #fafaf8;
+            color: var(--text-muted, var(--text-muted));
+            border-bottom: 1.5px solid var(--border-color);
+            background: var(--surface-2);
         }
         .rpt-detail-table td {
             padding: 10px 12px;
-            border-bottom: 1px solid #f0ede6;
+            border-bottom: 1px solid var(--border-color);
             vertical-align: middle;
         }
         .rpt-detail-table tbody tr:last-child td { border-bottom: none; }
-        .rpt-detail-table tbody tr:hover { background: #fafaf8; }
+        .rpt-detail-table tbody tr:hover { background: var(--surface-2); }
     </style>
 
     <main class="container rpt-page">
@@ -318,12 +318,12 @@
             </div>
             <div class="rpt-kpi">
                 <div class="rpt-kpi-label">Total Transaksi</div>
-                <div id="reportOrdersCount" class="rpt-kpi-value" style="color:var(--primary,#25382d);">0</div>
+                <div id="reportOrdersCount" class="rpt-kpi-value" style="color:var(--primary,var(--primary));">0</div>
                 <div class="rpt-kpi-note">transaksi lunas</div>
             </div>
             <div class="rpt-kpi">
                 <div class="rpt-kpi-label">Item Terjual</div>
-                <div id="reportItemsSold" class="rpt-kpi-value" style="color:#9b641c;">0</div>
+                <div id="reportItemsSold" class="rpt-kpi-value" style="color:var(--warning-text);">0</div>
                 <div class="rpt-kpi-note">total porsi</div>
             </div>
         </div>
@@ -335,7 +335,7 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
                     Analisis Produk (Pareto)
                 </div>
-                <span style="font-size:0.72rem; font-weight:600; color:var(--text-muted,#64748b);">80% kontribusi pendapatan</span>
+                <span style="font-size:0.72rem; font-weight:600; color:var(--text-muted,var(--text-muted));">80% kontribusi pendapatan</span>
             </div>
             <div class="rpt-section-body">
                 <div style="overflow-x:auto;">
@@ -350,7 +350,7 @@
                             </tr>
                         </thead>
                         <tbody id="paretoTopBody">
-                            <tr><td colspan="5" style="text-align:center;padding:24px;color:#94a3b8;font-size:0.82rem;">Memuat data…</td></tr>
+                            <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-faint);font-size:0.82rem;">Memuat data…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -367,7 +367,7 @@
                             </tr>
                         </thead>
                         <tbody id="paretoLowBody">
-                            <tr><td colspan="4" style="text-align:center;padding:24px;color:#94a3b8;font-size:0.82rem;">Memuat data…</td></tr>
+                            <tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-faint);font-size:0.82rem;">Memuat data…</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -415,7 +415,7 @@
                         </tr>
                     </thead>
                     <tbody id="reportBody">
-                        <tr><td colspan="{{ $isAdmin ? 9 : 8 }}" style="text-align:center;padding:32px;color:#94a3b8;font-size:0.82rem;">Memuat data laporan…</td></tr>
+                        <tr><td colspan="{{ $isAdmin ? 9 : 8 }}" style="text-align:center;padding:32px;color:var(--text-faint);font-size:0.82rem;">Memuat data laporan…</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -475,7 +475,7 @@
                 topBody.innerHTML = top_products.length
                     ? top_products.map((p, i) => `
                         <tr>
-                            <td style="color:#94a3b8;font-size:0.78rem;">${i + 1}</td>
+                            <td style="color:var(--text-faint);font-size:0.78rem;">${i + 1}</td>
                             <td style="font-weight:700;">${p.product}</td>
                             <td style="text-align:right;font-weight:600;">${formatRupiah(p.revenue)}</td>
                             <td style="text-align:center;">${p.qty}</td>
@@ -486,18 +486,18 @@
                                 </div>
                             </td>
                         </tr>`).join('')
-                    : `<tr><td colspan="5" style="text-align:center;padding:24px;color:#94a3b8;font-size:0.82rem;">Tidak ada data</td></tr>`;
+                    : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-faint);font-size:0.82rem;">Tidak ada data</td></tr>`;
 
                 const lowBody = document.getElementById('paretoLowBody');
                 lowBody.innerHTML = low_products.length
                     ? low_products.map((p, i) => `
                         <tr>
-                            <td style="color:#94a3b8;font-size:0.78rem;">${i + 1}</td>
+                            <td style="color:var(--text-faint);font-size:0.78rem;">${i + 1}</td>
                             <td style="font-weight:600;">${p.product}</td>
                             <td style="text-align:right;">${formatRupiah(p.revenue)}</td>
                             <td style="text-align:center;">${p.qty}</td>
                         </tr>`).join('')
-                    : `<tr><td colspan="4" style="text-align:center;padding:24px;color:#94a3b8;font-size:0.82rem;">Tidak ada data</td></tr>`;
+                    : `<tr><td colspan="4" style="text-align:center;padding:24px;color:var(--text-faint);font-size:0.82rem;">Tidak ada data</td></tr>`;
             } catch (e) { console.error(e); }
         }
 
@@ -541,7 +541,7 @@
         function renderReportTable(items) {
             const tbody = document.getElementById('reportBody');
             if (!items.length) {
-                tbody.innerHTML = `<tr><td colspan="${columnCount}" style="text-align:center;padding:32px;color:#94a3b8;font-size:0.82rem;">Tidak ada transaksi pada periode ini.</td></tr>`;
+                tbody.innerHTML = `<tr><td colspan="${columnCount}" style="text-align:center;padding:32px;color:var(--text-faint);font-size:0.82rem;">Tidak ada transaksi pada periode ini.</td></tr>`;
                 return;
             }
             let html = '', no = 1;
@@ -552,9 +552,9 @@
                     : '';
                 html += `
                     <tr>
-                        <td style="color:#94a3b8;font-size:0.78rem;">${no++}</td>
-                        <td><a href="${href}" target="_blank" style="font-weight:700;color:var(--primary,#25382d);text-decoration:none;border-bottom:1px solid currentColor;">${item.invoice_number}</a></td>
-                        <td style="color:#64748b;font-size:0.78rem;white-space:nowrap;">${item.created_at}</td>
+                        <td style="color:var(--text-faint);font-size:0.78rem;">${no++}</td>
+                        <td><a href="${href}" target="_blank" style="font-weight:700;color:var(--primary,var(--primary));text-decoration:none;border-bottom:1px solid currentColor;">${item.invoice_number}</a></td>
+                        <td style="color:var(--text-muted);font-size:0.78rem;white-space:nowrap;">${item.created_at}</td>
                         <td>${item.customer_name}</td>
                         <td style="font-weight:600;">${item.product_name}</td>
                         ${catCell}
@@ -562,7 +562,7 @@
                         <td style="text-align:right;">${formatRupiah(item.unit_price)}</td>
                         <td style="text-align:right;font-weight:800;">
                             ${formatRupiah(item.net_subtotal)}
-                            ${item.discount > 0 ? `<div style="font-size:0.68rem;font-weight:600;color:#047857;">diskon -${formatRupiah(item.discount)}</div>` : ''}
+                            ${item.discount > 0 ? `<div style="font-size:0.68rem;font-weight:600;color:var(--success-text);">diskon -${formatRupiah(item.discount)}</div>` : ''}
                         </td>
                     </tr>`;
             });

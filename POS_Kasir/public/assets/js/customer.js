@@ -264,7 +264,7 @@ function renderCartModalItems() {
   const items = Object.values(cart);
   if (items.length === 0) {
     container.innerHTML = `
-      <div style="text-align:center; padding:30px 10px; color:#64748b;">
+      <div style="text-align:center; padding:30px 10px; color:var(--text-muted);">
         ${icon('shopping-cart', 'icon-empty-state')}
         Keranjang pesanan masih kosong.
       </div>`;

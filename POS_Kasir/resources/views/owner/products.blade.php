@@ -12,8 +12,8 @@
         <!-- Page Header + Toolbar -->
         <div class="stk-page-header" style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin-bottom:20px; padding-top:4px;">
             <div>
-                <div style="font-size:1.3rem; font-weight:800; color:var(--text-main,#0f172a); letter-spacing:-0.02em;">Kelola Menu</div>
-                <div style="font-size:0.8rem; color:var(--text-muted,#64748b); margin-top:3px; font-weight:500;">{{ $scopeLabel }} — atur produk, stok harian &amp; visibilitas menu</div>
+                <div style="font-size:1.3rem; font-weight:800; color:var(--text-main,var(--text-main)); letter-spacing:-0.02em;">Kelola Menu</div>
+                <div style="font-size:0.8rem; color:var(--text-muted,var(--text-muted)); margin-top:3px; font-weight:500;">{{ $scopeLabel }} — atur produk, stok harian &amp; visibilitas menu</div>
             </div>
             <button class="btn btn-primary btn-sm" onclick="openProductModal()" style="display:flex; align-items:center; gap:7px; padding:8px 16px;">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
@@ -23,12 +23,12 @@
 
         <!-- Toolbar: Search + Filter -->
         <div class="card p-3 mb-4" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-            <div style="font-weight:700; font-size:0.9rem; color:var(--text-muted,#64748b); letter-spacing:0.02em; text-transform:uppercase; font-size:0.72rem;">
+            <div style="font-weight:700; font-size:0.9rem; color:var(--text-muted,var(--text-muted)); letter-spacing:0.02em; text-transform:uppercase; font-size:0.72rem;">
                 Daftar Menu &amp; Stok — {{ $scopeLabel }}
             </div>
             <div style="display:flex; gap:8px; align-items:center;">
                 <div style="position:relative;">
-                    <svg style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:#94a3b8; pointer-events:none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    <svg style="position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--text-faint); pointer-events:none;" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                     <input type="text" id="ownerProductSearch" class="form-control" placeholder="Cari nama menu..." oninput="filterOwnerProducts()" style="padding-left:34px; max-width:220px;">
                 </div>
                 <select id="stockFilter" class="form-select" style="max-width:140px;" onchange="filterOwnerProducts()">
@@ -47,7 +47,7 @@
         <div class="modal-box modal-bottom-sheet" onclick="event.stopPropagation()">
             <div class="modal-sheet-handle"></div>
             <div class="modal-header">
-                <h3 id="modalProductTitle" style="font-weight:800; font-size:1.15rem; color:#0f172a;">Tambah Menu Baru</h3>
+                <h3 id="modalProductTitle" style="font-weight:800; font-size:1.15rem; color:var(--text-main);">Tambah Menu Baru</h3>
                 <button class="btn btn-outline modal-close-btn" onclick="closeProductModal()">&times;</button>
             </div>
             <form onsubmit="saveProduct(event)">
@@ -90,12 +90,12 @@
 
                     <div style="display:flex; gap:14px; align-items:flex-start; margin-bottom:14px;">
                         <div id="photoPreviewBox"
-                             style="width:96px; height:96px; border-radius:12px; border:1px solid #e2e8f0; background:#f1f5f9; overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                             style="width:96px; height:96px; border-radius:12px; border:1px solid var(--border-color); background:var(--surface-2); overflow:hidden; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
                             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                         </div>
                         <div style="flex:1; min-width:0;">
-                            <div id="photoCurrentNote" style="font-size:0.75rem; color:#94a3b8; margin-bottom:6px;"></div>
-                            <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; color:#64748b; cursor:pointer;">
+                            <div id="photoCurrentNote" style="font-size:0.75rem; color:var(--text-faint); margin-bottom:6px;"></div>
+                            <label style="display:flex; align-items:center; gap:6px; font-size:0.8rem; color:var(--text-muted); cursor:pointer;">
                                 <input type="checkbox" id="prod_remove_photo" style="width:auto;" onchange="syncPhotoPreview()"> Hapus foto yang ada
                             </label>
                         </div>
@@ -113,14 +113,14 @@
                             <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:0.9rem;">
                                 <input type="radio" name="prod_is_active" id="prod_active_yes" value="1" checked
                                        style="width:auto; accent-color:#2f7a4d;">
-                                <span style="color:#2f7a4d; font-weight:600;">Aktif</span>
-                                <span style="color:#64748b; font-size:0.8rem;">(tampil ke pelanggan)</span>
+                                <span style="color:var(--success-text); font-weight:600;">Aktif</span>
+                                <span style="color:var(--text-muted); font-size:0.8rem;">(tampil ke pelanggan)</span>
                             </label>
                             <label style="display:flex; align-items:center; gap:7px; cursor:pointer; font-size:0.9rem;">
                                 <input type="radio" name="prod_is_active" id="prod_active_no" value="0"
                                        style="width:auto; accent-color:#ad3e39;">
-                                <span style="color:#ad3e39; font-weight:600;">Nonaktif</span>
-                                <span style="color:#64748b; font-size:0.8rem;">(disembunyikan)</span>
+                                <span style="color:var(--danger-text); font-weight:600;">Nonaktif</span>
+                                <span style="color:var(--text-muted); font-size:0.8rem;">(disembunyikan)</span>
                             </label>
                         </div>
                     </div>
@@ -201,7 +201,7 @@
                 const icon = food
                     ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2l1.5 10h15L21 2"/><path d="M5 12v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8"/><path d="M9 7h6"/></svg>`
                     : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#0369a1" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 8h1a4 4 0 0 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V8z"/><line x1="6" y1="2" x2="6" y2="4"/><line x1="10" y1="2" x2="10" y2="4"/><line x1="14" y1="2" x2="14" y2="4"/></svg>`;
-                box.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:#f8fafc;">${icon}</div>`;
+                box.innerHTML = `<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;background:var(--surface-2);">${icon}</div>`;
             }
 
             if (noteEl) noteEl.textContent = note || '';
@@ -273,9 +273,9 @@
 
             if (filtered.length === 0) {
                 container.innerHTML = `
-                    <div style="text-align:center; padding:48px 20px; background:#fff; border-radius:16px; border:1px dashed #cbd5e1; grid-column:1/-1;">
+                    <div style="text-align:center; padding:48px 20px; background:var(--card-bg); border-radius:16px; border:1px dashed var(--border-strong); grid-column:1/-1;">
                         <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px; display:block;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        <div style="font-size:0.9rem; font-weight:600; color:#94a3b8;">Belum ada menu yang cocok.</div>
+                        <div style="font-size:0.9rem; font-weight:600; color:var(--text-faint);">Belum ada menu yang cocok.</div>
                     </div>`;
                 return;
             }
@@ -322,7 +322,7 @@
                         ${icoBox}
                         <span>Stok:</span>
                         <span class="prod-stock-val ${stockLow ? 'low' : ''}">${p.stock}</span>
-                        ${stockLow ? `<span style="font-size:0.68rem; color:#ad3e39; font-weight:700; margin-left:2px;">— Kritis</span>` : ''}
+                        ${stockLow ? `<span style="font-size:0.68rem; color:var(--danger-text); font-weight:700; margin-left:2px;">— Kritis</span>` : ''}
                     </div>
 
                     <!-- Action bar -->

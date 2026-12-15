@@ -6,7 +6,7 @@
     <style>
         @media print {
             .no-print, .navbar { display: none !important; }
-            body { background: #fff !important; padding: 0 !important; }
+            body { background: var(--card-bg) !important; padding: 0 !important; }
             .print-card { box-shadow: none !important; border: 2px solid #000 !important; margin: 0 auto 30px !important; page-break-after: always; }
         }
     </style>
@@ -25,23 +25,23 @@
     </div>
 
     <!-- Container Printable Cards -->
-    <div style="max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; background:#f1f5f9; padding:16px;">
+    <div style="max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; background:var(--surface-2); padding:16px;">
 
         <!-- CARD 1: QR Stand Meja (Self-Order Hub) -->
-        <div class="print-card" style="background:#fff; padding:32px 24px; border-radius:24px; border:2px dashed #2563eb; text-align:center; box-shadow:var(--shadow-md);">
+        <div class="print-card" style="background:var(--card-bg); padding:32px 24px; border-radius:24px; border:2px dashed #2563eb; text-align:center; box-shadow:var(--shadow-md);">
             <h1 style="margin:0 0 6px;"><x-brand-logo full size="180" alt="{{ config('app.name') }}" class="brand-logo-center" /></h1>
-            <p style="font-size:0.85rem; color:#64748b; margin-bottom:16px;">Scan 1 QR Code untuk Pesan &amp; Bayar dari Meja</p>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:16px;">Scan 1 QR Code untuk Pesan &amp; Bayar dari Meja</p>
 
             <!-- QR Menu Image -->
-            <div style="background:#f8fafc; padding:16px; border-radius:18px; border:1px solid #e2e8f0; display:inline-block; margin-bottom:14px;">
+            <div style="background:var(--surface-2); padding:16px; border-radius:18px; border:1px solid var(--border-color); display:inline-block; margin-bottom:14px;">
                 <img src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data={{ urlencode($menuUrl) }}" alt="QR Code Menu" style="width:200px; height:200px; display:block; border-radius:8px;">
             </div>
 
-            <div style="background:#eff6ff; padding:10px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem; color:#1e40af; font-weight:700;">
+            <div style="background:var(--tint-info); padding:10px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem; color:var(--info-text); font-weight:700;">
                 <x-icon name="soup" /> Makanan &bull; <x-icon name="cup-soda" /> Minuman &bull; <x-icon name="qr-code" /> QRIS &amp; Tunai
             </div>
 
-            <div style="font-size:0.8rem; color:#64748b; line-height:1.6; text-align:center;">
+            <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.6; text-align:center;">
                 1. Buka Kamera HP Anda<br>
                 2. Scan QR Code di atas<br>
                 3. Pilih Menu &amp; Kirim Pesanan
@@ -49,25 +49,25 @@
         </div>
 
         <!-- CARD 2: QRIS Merchant Kasir Display -->
-        <div class="print-card" style="background:#fff; padding:32px 24px; border-radius:24px; border:2px dashed #dc2626; text-align:center; box-shadow:var(--shadow-md);">
+        <div class="print-card" style="background:var(--card-bg); padding:32px 24px; border-radius:24px; border:2px dashed #dc2626; text-align:center; box-shadow:var(--shadow-md);">
             <div style="display:flex; justify-content:center; align-items:center; gap:8px; margin-bottom:8px;">
-                <span style="font-size:1.6rem; font-weight:900; color:#dc2626; letter-spacing:1px;">QRIS</span>
-                <span style="font-size:0.8rem; font-weight:700; color:#475569;">Pembayaran Terpusat</span>
+                <span style="font-size:1.6rem; font-weight:900; color:var(--danger-text); letter-spacing:1px;">QRIS</span>
+                <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">Pembayaran Terpusat</span>
             </div>
 
-            <h2 style="font-size:1.25rem; font-weight:800; color:#0f172a; margin-bottom:2px;">
+            <h2 style="font-size:1.25rem; font-weight:800; color:var(--text-main); margin-bottom:2px;">
                 {{ $qrisDetails['merchant_name'] ?: config('app.name') }}
             </h2>
-            <p style="font-size:0.8rem; color:#64748b; margin-bottom:16px;">
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-bottom:16px;">
                 {{ $qrisDetails['merchant_city'] ?: 'Indonesia' }} &bull; NMID: Standar Nasional
             </p>
 
             <!-- QRIS Static Code -->
-            <div style="background:#f8fafc; padding:16px; border-radius:18px; border:1px solid #e2e8f0; display:inline-block; margin-bottom:14px;">
+            <div style="background:var(--surface-2); padding:16px; border-radius:18px; border:1px solid var(--border-color); display:inline-block; margin-bottom:14px;">
                 <img src="{{ $qrisImg }}" alt="QRIS Merchant" style="width:200px; height:200px; display:block; border-radius:8px;">
             </div>
 
-            <div style="font-size:0.75rem; color:#475569; font-weight:600; margin-bottom:10px;">
+            <div style="font-size:0.75rem; color:var(--text-muted); font-weight:600; margin-bottom:10px;">
                 Menerima Pembayaran Seluruh Bank &amp; e-Wallet:
             </div>
             <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:6px; font-size:0.75rem;">
