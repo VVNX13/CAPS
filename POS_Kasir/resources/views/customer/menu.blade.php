@@ -351,20 +351,42 @@
         </div>
     </div>
 
-    <!-- Asisten Menu (chat) — dibuka oleh pelanggan sendiri, tidak muncul otomatis -->
-    <div class="assistant-teaser" id="assistantTeaser" hidden>
-        <button type="button" class="assistant-teaser-body" onclick="openAssistant()">
-            Bingung mau pesan apa? Saya bantu carikan menu yang pas.
-        </button>
-        <button type="button" class="assistant-teaser-close" onclick="dismissAssistantTeaser()" aria-label="Tutup">
+    <!-- Asisten Menu: kartu perkenalan muncul sekali untuk pengunjung baru, panel chat dibuka sendiri -->
+    <aside class="assistant-teaser" id="assistantTeaser" role="dialog" aria-labelledby="assistantTeaserTitle" hidden>
+        <button type="button" class="assistant-teaser-close" onclick="dismissAssistantTeaser(true)" aria-label="Tutup perkenalan asisten">
             <x-icon name="x" />
         </button>
-    </div>
+        <div class="assistant-teaser-head">
+            <span class="assistant-teaser-avatar"><x-icon name="bot" /></span>
+            <div>
+                <strong id="assistantTeaserTitle">Asisten Menu</strong>
+                <span class="assistant-teaser-tag"><x-icon name="sparkles" /> Fitur baru</span>
+            </div>
+        </div>
+        <div class="assistant-teaser-bubble">
+            <span class="assistant-typing" aria-hidden="true"><i></i><i></i><i></i></span>
+            <p class="assistant-teaser-text">
+                Bingung mau pesan apa? Ceritakan selera Anda, saya <b>pilihkan menu yang cocok</b> dalam hitungan detik.
+            </p>
+            <p class="assistant-teaser-note">Saya nggak ngurus komplain, cuma ngurus perut Anda biar nggak salah pesan.</p>
+        </div>
+        <div class="assistant-teaser-try">
+            <span>Coba tanya:</span>
+            <div class="assistant-teaser-chips">
+                <button type="button" class="assistant-chip" onclick="askAssistant('Yang pedas')"><x-icon name="flame" /><span>Yang pedas</span></button>
+                <button type="button" class="assistant-chip" onclick="askAssistant('Kopi dingin')"><x-icon name="coffee" /><span>Kopi dingin</span></button>
+                <button type="button" class="assistant-chip" onclick="askAssistant('Menu terlaris')"><x-icon name="star" /><span>Menu terlaris</span></button>
+            </div>
+        </div>
+        <button type="button" class="btn btn-primary assistant-teaser-cta" onclick="openAssistant()">
+            <x-icon name="message-circle" /> Mulai ngobrol
+        </button>
+    </aside>
 
     <button type="button" class="assistant-fab" id="assistantFab" onclick="openAssistant()"
-            aria-label="Buka asisten menu" aria-controls="assistantPanel" aria-expanded="false">
-        <x-icon name="message-circle" />
-        <span class="assistant-fab-label">Tanya Menu</span>
+            aria-label="Buka asisten pilih menu" aria-controls="assistantPanel" aria-expanded="false">
+        <x-icon name="sparkles" />
+        <span class="assistant-fab-label">Bantu Pilih Menu</span>
     </button>
 
     <div class="assistant-backdrop" onclick="closeAssistant()" aria-hidden="true"></div>

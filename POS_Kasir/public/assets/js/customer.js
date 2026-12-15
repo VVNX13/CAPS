@@ -850,38 +850,67 @@ function parseAssistantText(text) {
 
 /* ---------- Panel ---------- */
 
-function initAssistant() {
-  try {
-    if (sessionStorage.getItem('taman_assistant_teased')) return;
-  } catch (e) { /* storage blocked: still show the hint once per page */ }
+// The intro card shows until the visitor has tried the assistant or closed the
+// card, then stays away for a few days so regulars are not nagged.
+const ASSISTANT_INTRO_KEY = 'taman_assistant_intro_seen';
+const ASSISTANT_INTRO_SNOOZE_MS = 3 * 24 * 60 * 60 * 1000;
 
-  // A small, dismissible hint next to the button — never a blocking popup.
+function assistantIntroSeen() {
+  try {
+    const seenAt = Number(localStorage.getItem(ASSISTANT_INTRO_KEY) || 0);
+    return seenAt > 0 && Date.now() - seenAt < ASSISTANT_INTRO_SNOOZE_MS;
+  } catch (e) { return false; }
+}
+
+function markAssistantIntroSeen() {
+  try { localStorage.setItem(ASSISTANT_INTRO_KEY, String(Date.now())); } catch (e) {}
+}
+
+function initAssistant() {
+  const fab = document.getElementById('assistantFab');
+  if (assistantIntroSeen()) return;
+  if (fab) fab.classList.add('is-new');
+
+  // A dismissible card beside the button, never a blocking modal. It "types"
+  // first so it reads as the assistant speaking, not as an ad.
   setTimeout(() => {
     const panel = document.getElementById('assistantPanel');
     const teaser = document.getElementById('assistantTeaser');
-    if (!teaser || (panel && !panel.hidden)) return;
+    if (!teaser || (panel && !panel.hidden) || document.querySelector('.modal-overlay.active')) return;
     teaser.hidden = false;
-    setTimeout(() => { teaser.hidden = true; }, 9000);
-    try { sessionStorage.setItem('taman_assistant_teased', '1'); } catch (e) {}
-  }, 4000);
+    teaser.classList.add('is-typing');
+    setTimeout(() => teaser.classList.remove('is-typing'), 1100);
+  }, 2500);
 }
 
-function dismissAssistantTeaser() {
+function dismissAssistantTeaser(remember = false) {
   const teaser = document.getElementById('assistantTeaser');
   if (teaser) teaser.hidden = true;
+  if (remember) {
+    markAssistantIntroSeen();
+    document.getElementById('assistantFab')?.classList.remove('is-new');
+  }
 }
 
-function openAssistant() {
+/** Open the assistant and ask it a question straight away (intro card chips). */
+function askAssistant(text) {
+  openAssistant({ greet: false });
+  if (assistantBusy) return;
+  assistantUserSays(text);
+  assistantHandleText(text);
+}
+
+function openAssistant(options = {}) {
   const panel = document.getElementById('assistantPanel');
   const fab = document.getElementById('assistantFab');
   if (!panel) return;
-  dismissAssistantTeaser();
+  dismissAssistantTeaser(true);
   panel.hidden = false;
   document.body.classList.add('assistant-open');
   if (fab) fab.setAttribute('aria-expanded', 'true');
   if (!assistantStarted) {
     assistantStarted = true;
-    assistantGreet();
+    if (options.greet !== false) assistantGreet();
   }
   if (window.matchMedia('(min-width: 601px)').matches) {
     document.getElementById('assistantInput')?.focus();
@@ -1083,7 +1112,10 @@ function submitAssistantText(event) {
   if (!text || assistantBusy) return;
   input.value = '';
   assistantUserSays(text);
+  assistantHandleText(text);
+}
 
+function assistantHandleText(text) {
   const intent = parseAssistantText(text);
 
   if (intent.thanks && !intent.tags.length && !intent.nameMatches.length) {

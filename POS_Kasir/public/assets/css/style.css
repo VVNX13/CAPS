@@ -2651,42 +2651,126 @@ body.auth-body {
 .assistant-fab:focus-visible { outline: 3px solid var(--accent-hover); outline-offset: 3px; }
 body.assistant-open .assistant-fab { display: none; }
 
+/* Intro card: introduces the assistant once to new visitors (see initAssistant). */
 .assistant-teaser {
   position: fixed;
   right: 20px;
-  bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   z-index: 94;
-  display: flex;
-  align-items: flex-start;
-  gap: 4px;
-  max-width: 270px;
-  padding: 12px 8px 12px 14px;
+  width: 300px;
+  padding: 16px;
   background: var(--card-bg);
   border: 1px solid var(--border-color);
-  border-radius: 14px 14px 4px 14px;
+  border-radius: 18px 18px 6px 18px;
   box-shadow: var(--shadow-lg);
-  animation: assistantPop 0.25s ease-out;
+  animation: assistantPop 0.3s cubic-bezier(.2,.9,.3,1.2);
   transition: bottom 0.25s ease;
 }
-.assistant-teaser[hidden] { display: none; }
-.assistant-teaser-body {
-  border: none;
-  background: none;
-  padding: 0;
-  text-align: left;
-  font: inherit;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--text-main);
-  cursor: pointer;
-}
+.assistant-teaser[hidden],
+body:has(.modal-overlay.active) .assistant-teaser { display: none; }
 .assistant-teaser-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 28px;
+  height: 28px;
   border: none;
+  border-radius: 9999px;
   background: none;
   color: var(--text-muted);
-  padding: 2px;
   cursor: pointer;
   display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.assistant-teaser-close:hover { background: var(--surface-2); color: var(--text-main); }
+.assistant-teaser-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding-right: 28px; }
+.assistant-teaser-head strong { display: block; font-size: 0.95rem; color: var(--text-main); }
+.assistant-teaser-avatar {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.assistant-teaser-avatar .icon { width: 20px; height: 20px; }
+.assistant-teaser-avatar::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  bottom: -2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 9999px;
+  background: #22c55e;
+  border: 2px solid var(--card-bg);
+}
+.assistant-teaser-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+  padding: 1px 8px;
+  border-radius: 9999px;
+  background: var(--tint-warning);
+  color: var(--warning-text);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.assistant-teaser-tag .icon { width: 11px; height: 11px; }
+.assistant-teaser-bubble {
+  padding: 10px 12px;
+  border-radius: 4px 14px 14px 14px;
+  background: var(--surface-2);
+  min-height: 42px;
+}
+.assistant-teaser-text { font-size: 0.84rem; line-height: 1.5; color: var(--text-main); margin: 0; }
+.assistant-teaser-text b { color: var(--primary-text); }
+.assistant-teaser-note { margin: 6px 0 0; font-size: 0.72rem; color: var(--text-muted); }
+.assistant-teaser .assistant-typing { display: none; }
+.assistant-teaser.is-typing .assistant-typing { display: inline-flex; }
+.assistant-teaser.is-typing .assistant-teaser-text,
+.assistant-teaser.is-typing .assistant-teaser-note,
+.assistant-teaser.is-typing .assistant-teaser-try,
+.assistant-teaser.is-typing .assistant-teaser-cta { display: none; }
+.assistant-teaser-text,
+.assistant-teaser-try,
+.assistant-teaser-cta { animation: assistantFade 0.3s ease-out; }
+.assistant-teaser-try { margin-top: 12px; }
+.assistant-teaser-try > span { display: block; font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-bottom: 6px; }
+.assistant-teaser-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.assistant-teaser-cta { width: 100%; margin-top: 12px; justify-content: center; gap: 6px; }
+
+/* "New" state on the button until the visitor has tried or dismissed the assistant. */
+.assistant-fab.is-new::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 rgb(78 133 98 / 0.55);
+  animation: assistantPulse 2s ease-out infinite;
+  pointer-events: none;
+}
+.assistant-fab.is-new::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  right: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: #f59e0b;
+  border: 2px solid var(--bg-main);
+}
+@keyframes assistantPulse {
+  0% { box-shadow: 0 0 0 0 rgb(78 133 98 / 0.55); }
+  70% { box-shadow: 0 0 0 14px rgb(78 133 98 / 0); }
+  100% { box-shadow: 0 0 0 0 rgb(78 133 98 / 0); }
 }
 
 .assistant-panel {
@@ -2954,12 +3038,12 @@ body.assistant-open .assistant-fab { display: none; }
 /* The floating cart bar sits at the bottom on phones and tablets: lift the button above it. */
 @media (max-width: 900px) {
   body.has-cart-bar .assistant-fab { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
-  body.has-cart-bar .assistant-teaser { bottom: calc(146px + env(safe-area-inset-bottom, 0px)); }
+  body.has-cart-bar .assistant-teaser { bottom: calc(148px + env(safe-area-inset-bottom, 0px)); }
 }
 
 @media (max-width: 600px) {
   .assistant-fab { right: 16px; padding: 12px 16px 12px 13px; }
-  .assistant-teaser { right: 16px; max-width: calc(100vw - 32px); }
+  .assistant-teaser { right: 16px; left: 16px; width: auto; }
   .assistant-panel {
     right: 0;
     left: 0;
@@ -2984,7 +3068,9 @@ body.assistant-open .assistant-fab { display: none; }
 @keyframes assistantFade { from { opacity: 0; } to { opacity: 1; } }
 
 @media (prefers-reduced-motion: reduce) {
-  .assistant-fab, .assistant-teaser, .assistant-panel, .assistant-msg, .assistant-typing i { animation: none; transition: none; }
+  .assistant-fab, .assistant-teaser, .assistant-panel, .assistant-msg, .assistant-typing i,
+  .assistant-teaser-text, .assistant-teaser-try, .assistant-teaser-cta { animation: none; transition: none; }
+  .assistant-fab.is-new::before { animation: none; }
 }
 
 /* ── Brand logo (<x-brand-logo>) ──────────────────────────────────────────── */
