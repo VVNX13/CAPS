@@ -347,14 +347,20 @@
                     {{ $scopeLabel }} &mdash; <span id="execDate">Memuat…</span>
                 </div>
             </div>
-            <button class="exec-refresh-btn" onclick="loadDailyStats()">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
-                    <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
-                </svg>
-                Perbarui
-                <span id="lastRefreshTime" style="font-size:0.72rem; opacity:.6; margin-left:2px;"></span>
-            </button>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" onclick="openProductModal()" style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px;">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    Tambah Menu {{ $scopeLabel }}
+                </button>
+                <button class="exec-refresh-btn" onclick="loadDailyStats()">
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M23 4v6h-6"/><path d="M1 20v-6h6"/>
+                        <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                    </svg>
+                    Perbarui
+                    <span id="lastRefreshTime" style="font-size:0.72rem; opacity:.6; margin-left:2px;"></span>
+                </button>
+            </div>
         </div>
 
         {{-- ── METRIC CARDS ── --}}
@@ -530,6 +536,18 @@
 
             </div>{{-- end right stack --}}
         </div>{{-- end bottom grid --}}
+
+        {{-- ── KELOLA MENU MANDIRI (TANPA APPROVAL ADMIN) ── --}}
+        @include('owner.partials.menu-crud', [
+            'user'              => $user,
+            'isAdmin'           => false,
+            'ownerType'         => $ownerType ?? $user->ownerType,
+            'scopeLabel'        => $scopeLabel,
+            'categories'        => $categories ?? collect(),
+            'showHeader'        => true,
+            'embedded'          => true,
+            'onChangedCallback' => 'loadDailyStats',
+        ])
 
         @else
         {{-- ═══════════════════════════════════════════════

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Category;
 use App\Support\ApiResponse;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
@@ -16,14 +17,20 @@ class OwnerDashboardController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $ownerTypes = $user->ownerTypes();
 
         return view('owner.dashboard', [
             'user' => $user,
-            'ownerTypes' => implode(',', $user->ownerTypes()),
+            'isAdmin' => $user->isAdmin(),
+            'ownerType' => $user->ownerType,
+            'ownerTypes' => implode(',', $ownerTypes),
             'scopeLabel' => $user->isAdmin() ? 'Kasir' : $user->scopeLabel(),
             'dashboardTitle' => $user->isAdmin() ? 'Dashboard Kasir' : ('Dashboard ' . $user->scopeLabel()),
             'scopeBadge' => $user->scopeBadge(),
             'startWorkingLabel' => $user->startWorkingLabel(),
+            'categories' => $user->isAdmin()
+                ? collect()
+                : Category::whereIn('owner_type', $ownerTypes)->orderBy('id')->get(),
         ]);
     }
 

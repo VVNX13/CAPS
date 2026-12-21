@@ -217,7 +217,7 @@
                     @if ($isAdmin)
                         Kasir dapat menambah stok produk.
                     @else
-                        Tampilan hanya-lihat. Hubungi admin untuk perubahan stok.
+                        Kelola stok menu {{ strtolower($scopeLabel) }} Anda secara mandiri tanpa approval admin.
                     @endif
                 </div>
             </div>
@@ -230,6 +230,11 @@
                     <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
                     Perbarui
                 </button>
+                @if (!$isAdmin)
+                    <a href="{{ route('owner.products') }}" class="btn btn-primary btn-sm" style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px; text-decoration:none;">
+                        Kelola Menu {{ $scopeLabel }}
+                    </a>
+                @endif
             </div>
         </div>
 
@@ -282,21 +287,18 @@
                         <th style="text-align:center; width:90px;">Stok</th>
                         <th style="text-align:center;">Kondisi</th>
                         <th style="text-align:center;">Status</th>
-                        @if ($isAdmin)
-                            <th style="text-align:center; width:100px;">Aksi</th>
-                        @endif
+                        <th style="text-align:center; width:100px;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody id="stockBody">
-                    <tr><td colspan="{{ $isAdmin ? 7 : 6 }}" style="text-align:center;padding:36px;color:var(--text-faint);font-size:0.82rem;">Memuat data stok…</td></tr>
+                    <tr><td colspan="7" style="text-align:center;padding:36px;color:var(--text-faint);font-size:0.82rem;">Memuat data stok…</td></tr>
                 </tbody>
             </table>
         </div>
 
     </main>
 
-    {{-- Modal Tambah Stok (Admin only) --}}
-    @if ($isAdmin)
+    {{-- Modal Tambah Stok (Admin & Owner sesuai kategorinya) --}}
     <div id="addStockModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:1000; align-items:center; justify-content:center;">
         <div style="background:var(--card-bg); border-radius:16px; padding:28px 24px; width:100%; max-width:360px; margin:16px; box-shadow:0 20px 60px rgba(0,0,0,.2);">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
@@ -315,15 +317,18 @@
             </div>
         </div>
     </div>
-    @endif
 @endsection
 
 @push('scripts')
 <script>
     const stockListUrl  = @js(route('owner.products.stock'));
     const addStockBase  = @js(url('/api/owner/products'));
-    const isAdmin       = @js($isAdmin);
-    const colCount      = isAdmin ? 7 : 6;
+    const colCount      = 7;
+    function escapeStockHtml(v) {
+        return String(v === null || v === undefined ? '' : v).replace(/[&<>"']/g, ch => ({
+            '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+        }[ch]));
+    }
     let allProducts     = [];
     let currentFilter   = 'all';
     let currentSearch   = '';
@@ -398,7 +403,7 @@
 
             const rowBg = p.stock <= 0 ? 'background:#fffafa;' : p.stock <= 5 ? 'background:#fffdf5;' : '';
 
-            const actionCell = isAdmin ? `
+            const actionCell = `
                 <td style="text-align:center;">
                     <button onclick="openAddStockModal(${p.id})" style="
                         padding:4px 12px; border:1.5px solid var(--primary); border-radius:7px;
@@ -408,12 +413,12 @@
                        onmouseout="this.style.background='#fff';this.style.color='#25382d'">
                         + Stok
                     </button>
-                </td>` : '';
+                </td>`;
 
             html += `
                 <tr style="${rowBg}">
                     <td style="text-align:center;color:var(--text-faint);font-size:0.78rem;">${i + 1}</td>
-                    <td style="font-weight:700;">${p.name}</td>
+                    <td style="font-weight:700;">${escapeStockHtml(p.name)}</td>
                     <td style="text-align:right;font-weight:600;">${fmt(p.price)}</td>
                     <td style="text-align:center;">
                         <span id="stockVal_${p.id}" style="font-size:1.25rem;font-weight:900;color:${p.stock <= 0 ? '#b91c1c' : p.stock <= 5 ? '#b45309' : '#15803d'};">${p.stock}</span>

@@ -15,9 +15,15 @@ class ProductController extends Controller
     public function index(Request $request): View
     {
         $user = $request->user();
+        $ownerTypes = $user->ownerTypes();
 
         return view('owner.products', [
+            'user'       => $user,
+            'isAdmin'    => $user->isAdmin(),
+            'ownerType'  => $user->ownerType,
             'scopeLabel' => $user->scopeLabel(),
+            'scopeBadge' => $user->scopeBadge(),
+            'categories' => Category::whereIn('owner_type', $ownerTypes)->orderBy('id')->get(),
         ]);
     }
 
@@ -161,7 +167,7 @@ class ProductController extends Controller
         $category = Category::findOrFail($data['category_id']);
 
         if (! $user->canManage($category->owner_type)) {
-            return ApiResponse::error('Kategori tersebut bukan milik Anda', 403);
+            return ApiResponse::error('Kategori tersebut bukan milik Anda. Anda hanya dapat mengelola menu '.$user->scopeLabel().'.', 403);
         }
 
         $product  = null;
@@ -189,6 +195,7 @@ class ProductController extends Controller
             'price'       => $data['price'],
             'stock'       => $data['stock'],
             'image'       => $image,
+            // Menu baru langsung aktif/tayang tanpa perlu approval admin.
             'is_active'   => $data['is_active'] ?? 1,
         ];
 
@@ -199,12 +206,23 @@ class ProductController extends Controller
                 ProductImage::delete($oldImage);
             }
 
-            return ApiResponse::success(null, 'Produk berhasil diperbarui');
+            return ApiResponse::success(
+                ['id' => $product->id, 'is_active' => (int) $product->is_active],
+                $product->is_active
+                    ? 'Menu berhasil diperbarui dan langsung aktif.'
+                    : 'Menu berhasil diperbarui (status nonaktif).'
+            );
         }
 
-        Product::create($attributes);
+        $created = Product::create($attributes);
 
-        return ApiResponse::success(null, 'Produk baru berhasil ditambahkan', 201);
+        return ApiResponse::success(
+            ['id' => $created->id, 'is_active' => (int) $created->is_active],
+            $created->is_active
+                ? 'Menu baru berhasil ditambahkan dan langsung aktif tanpa approval admin.'
+                : 'Menu baru berhasil ditambahkan (status nonaktif).',
+            201
+        );
     }
 
     /**
