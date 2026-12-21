@@ -36,7 +36,7 @@ class QrisPaymentSyncService
      */
     public function __construct(?callable $fetcher = null)
     {
-        $this->fetcher = $fetcher ?? static fn (string $transactionId) => QrisifyService::getTransaction($transactionId);
+        $this->fetcher = $fetcher ?? static fn (string $identifier) => MidtransService::getTransactionStatus($identifier);
     }
 
     /**
@@ -46,7 +46,7 @@ class QrisPaymentSyncService
     {
         $summary = ['checked' => 0, 'paid' => 0, 'failed' => 0, 'notified' => 0];
 
-        if (! QrisifyService::isConfigured()) {
+        if (! MidtransService::isConfigured()) {
             return $summary;
         }
 
@@ -64,8 +64,12 @@ class QrisPaymentSyncService
         foreach ($pending as $sale) {
             $summary['checked']++;
 
+            $lookupId = MidtransService::isMidtransTransactionId($sale->qris_transaction_id)
+                ? $sale->invoice_number
+                : $sale->qris_transaction_id;
+
             try {
-                $transaction = ($this->fetcher)($sale->qris_transaction_id);
+                $transaction = ($this->fetcher)($lookupId);
             } catch (Throwable $e) {
                 $summary['failed']++;
                 Log::warning('QRIS sync failed', [
@@ -76,7 +80,7 @@ class QrisPaymentSyncService
                 continue;
             }
 
-            if (! QrisifyService::isPaid($transaction)) {
+            if (! MidtransService::isPaid($transaction)) {
                 continue;
             }
 

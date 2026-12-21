@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Sale;
+use App\Services\MidtransService;
 use App\Support\ApiResponse;
 use App\Support\WebhookHelper;
 use Illuminate\Http\JsonResponse;
@@ -11,16 +12,26 @@ use Illuminate\Http\Request;
 class WebhookController extends Controller
 {
     /**
-     * Universal payment callback (Payment Gateway, notification forwarder, QRIS-ify).
+     * Universal payment callback (Midtrans HTTP Notification, Payment Gateway, notification forwarder).
      *
-     * Authenticates the caller either with the shared secret / HMAC signature or
-     * with a QRIS-ify signed event header.
+     * Authenticates Midtrans notifications via SHA512 signature_key, or other
+     * callers with the shared webhook secret / HMAC-SHA256 signature.
      */
     public function handlePayment(Request $request): JsonResponse
     {
         $rawBody = $request->getContent();
         $data = $request->all();
 
+        // 1. Midtrans HTTP Notification Webhook
+        if (
+            ! empty($data['signature_key'])
+            && ! empty($data['order_id'])
+            && isset($data['status_code'], $data['gross_amount'])
+        ) {
+            return $this->handleMidtransNotification($data);
+        }
+
+        // 2. Shared Secret / HMAC Webhook (custom forwarders & simulator tester)
         $providedSecret = $request->header('X-Webhook-Secret')
             ?? $request->header('Webhook-Secret')
             ?? $data['webhook_secret']
@@ -31,9 +42,7 @@ class WebhookController extends Controller
             ?? $request->header('X-Signature')
             ?? $request->header('X-QRIS-Signature');
 
-        $isQrisifyEvent = $request->hasHeader('X-QRIS-Event') || ($data['event'] ?? '') === 'qris.payment.success';
-
-        if (! $isQrisifyEvent && ! WebhookHelper::verifyRequest($providedSecret, $rawBody, $providedSignature)) {
+        if (! WebhookHelper::verifyRequest($providedSecret, $rawBody, $providedSignature)) {
             return ApiResponse::error(
                 'Unauthorized: Webhook Secret atau Signature tidak valid. Periksa konfigurasi di menu /owner/qris.',
                 401
@@ -69,6 +78,53 @@ class WebhookController extends Controller
             'payment_status' => 'paid',
             'verified_at' => now()->format('Y-m-d H:i:s'),
         ], 'Status pembayaran berhasil diverifikasi otomatis menjadi LUNAS via Webhook!');
+    }
+
+    /**
+     * Handle Midtrans Core API HTTP Notification callbacks.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function handleMidtransNotification(array $data): JsonResponse
+    {
+        $orderId = (string) $data['order_id'];
+        $statusCode = (string) $data['status_code'];
+        $grossAmount = (string) $data['gross_amount'];
+        $signatureKey = (string) $data['signature_key'];
+
+        if (! MidtransService::verifySignature($orderId, $statusCode, $grossAmount, $signatureKey)) {
+            return ApiResponse::error('Unauthorized: Signature Midtrans tidak valid.', 401);
+        }
+
+        $transactionId = trim((string) ($data['transaction_id'] ?? ''));
+        $sale = $this->locateSale($transactionId, $orderId, null, '');
+
+        if (! $sale) {
+            return ApiResponse::error('Pesanan dengan order_id tersebut tidak ditemukan.', 404);
+        }
+
+        $txStatus = strtolower((string) ($data['transaction_status'] ?? ''));
+
+        if (MidtransService::isPaid($data)) {
+            if (! $sale->isPaid() && ! $sale->isCanceled()) {
+                $sale->update(['payment_status' => 'paid']);
+            }
+
+            return ApiResponse::success([
+                'invoice_number' => $sale->invoice_number,
+                'transaction_id' => $transactionId,
+                'transaction_status' => $txStatus,
+                'payment_status' => $sale->fresh()->payment_status,
+                'verified_at' => now()->format('Y-m-d H:i:s'),
+            ], 'Pembayaran Midtrans QRIS berhasil diverifikasi LUNAS!');
+        }
+
+        return ApiResponse::success([
+            'invoice_number' => $sale->invoice_number,
+            'transaction_id' => $transactionId,
+            'transaction_status' => $txStatus,
+            'payment_status' => $sale->payment_status,
+        ], 'Notifikasi Midtrans diterima (status: '.$txStatus.').');
     }
 
     /**

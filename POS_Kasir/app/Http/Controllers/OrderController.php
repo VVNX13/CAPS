@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Rules\IndonesianPhoneNumber;
 use App\Services\DiscountService;
-use App\Services\QrisifyService;
+use App\Services\MidtransService;
 use App\Support\ApiResponse;
 use App\Support\PhoneNumber;
 use App\Support\QrisHelper;
@@ -133,17 +133,25 @@ class OrderController extends Controller
                 $qrisAmountTotal = $totalAmount;
 
                 if ($data['payment_method'] === 'qris') {
-                    if (QrisifyService::isEnabled()) {
-                        $qrisifyResponse = QrisifyService::createTransaction($invoiceNumber, $totalAmount);
+                    if (MidtransService::isConfigured()) {
+                        $midtransResponse = MidtransService::createQrisTransaction(
+                            $invoiceNumber,
+                            $totalAmount,
+                            [
+                                'first_name' => $data['customer_name'],
+                                'phone' => $data['customer_phone'],
+                                'email' => $data['customer_email'] ?? null,
+                            ]
+                        );
 
-                        if ($qrisifyResponse && ! empty($qrisifyResponse['qris_string'])) {
-                            $qrisPayload = $qrisifyResponse['qris_string'];
-                            $qrisTransactionId = $qrisifyResponse['transaction_id'] ?? null;
-                            $qrisAmountTotal = (float) ($qrisifyResponse['amount_total'] ?? $totalAmount);
+                        if ($midtransResponse && ! empty($midtransResponse['transaction_id'])) {
+                            $qrisTransactionId = $midtransResponse['transaction_id'];
+                            $qrisPayload = $midtransResponse['qr_string'] ?: null;
+                            $qrisAmountTotal = (float) ($midtransResponse['gross_amount'] ?? $totalAmount);
                         }
                     }
 
-                    if (empty($qrisPayload)) {
+                    if (empty($qrisPayload) && empty($qrisTransactionId)) {
                         $qrisPayload = QrisHelper::convertStaticToDynamic(null, $totalAmount);
                         $qrisAmountTotal = $totalAmount;
                     }
@@ -191,6 +199,15 @@ class OrderController extends Controller
                 ->all()
         );
 
+        $qrisImageUrl = null;
+        if ($sale->payment_method === 'qris') {
+            if (MidtransService::isMidtransTransactionId($sale->qris_transaction_id)) {
+                $qrisImageUrl = MidtransService::qrCodeUrl($sale->qris_transaction_id);
+            } elseif ($sale->qris_payload) {
+                $qrisImageUrl = QrisHelper::getQrImageUrl($sale->qris_payload, 300);
+            }
+        }
+
         return ApiResponse::success([
             'sale_id' => $sale->id,
             'invoice_number' => $sale->invoice_number,
@@ -201,7 +218,8 @@ class OrderController extends Controller
             'payment_method' => $sale->payment_method,
             'payment_status' => $sale->payment_status,
             'qris_payload' => $sale->qris_payload,
-            'qris_image_url' => $sale->qris_payload ? QrisHelper::getQrImageUrl($sale->qris_payload, 300) : null,
+            'qris_transaction_id' => $sale->qris_transaction_id,
+            'qris_image_url' => $qrisImageUrl,
             'receipt_url' => route('receipt', $sale->invoice_number),
         ], 'Pesanan berhasil dibuat!', 201);
     }
@@ -231,16 +249,24 @@ class OrderController extends Controller
         $qrisData = null;
 
         if ($sale->payment_method === 'qris') {
+            $isMidtrans = MidtransService::isMidtransTransactionId($sale->qris_transaction_id);
             $payload = $sale->qris_payload ?: QrisHelper::convertStaticToDynamic(null, (float) $sale->total_amount);
-            $details = QrisHelper::parseQrisDetails($payload);
+            $details = $payload ? QrisHelper::parseQrisDetails($payload) : [];
             $effectiveAmount = (float) ($sale->qris_amount_total ?: $sale->total_amount);
             $createdAt = $sale->created_at ? Carbon::parse($sale->created_at) : now();
+            $qrCodeUrl = $isMidtrans
+                ? MidtransService::qrCodeUrl($sale->qris_transaction_id)
+                : QrisHelper::getQrImageUrl($payload, 300);
 
             $qrisData = [
                 'payload' => $payload,
-                'image_url' => QrisHelper::getQrImageUrl($payload, 300),
-                'merchant_name' => $details['merchant_name'] ?: 'Taman Teras, MAMAJANG',
-                'merchant_city' => $details['merchant_city'] ?: 'MAKASSAR',
+                'image_url' => $qrCodeUrl,
+                'qr_code_url' => $isMidtrans ? $qrCodeUrl : null,
+                'is_midtrans' => $isMidtrans,
+                'is_sandbox' => $isMidtrans && ! MidtransService::isProduction(),
+                'simulator_url' => MidtransService::SIMULATOR_QRIS_URL,
+                'merchant_name' => ($details['merchant_name'] ?? '') ?: config('app.name'),
+                'merchant_city' => ($details['merchant_city'] ?? '') ?: 'MAKASSAR',
                 'amount' => $effectiveAmount,
                 'transaction_id' => $sale->qris_transaction_id,
                 'remaining_seconds' => max(0, 900 - (int) abs($createdAt->diffInSeconds(now()))),
@@ -261,12 +287,25 @@ class OrderController extends Controller
             return ApiResponse::error('Invoice tidak ditemukan', 404);
         }
 
-        // Unpaid QRIS-ify orders are reconciled against the gateway on demand.
-        if ($sale->payment_status === 'unpaid' && ! $sale->isCanceled() && $sale->qris_transaction_id) {
-            try {
-                $transaction = QrisifyService::getTransaction($sale->qris_transaction_id);
+        $midtransStatus = null;
 
-                if (QrisifyService::isPaid($transaction)) {
+        // Unpaid Midtrans QRIS orders are reconciled against Midtrans Core API on demand.
+        if (
+            $sale->payment_status === 'unpaid'
+            && ! $sale->isCanceled()
+            && $sale->payment_method === 'qris'
+            && $sale->qris_transaction_id
+            && MidtransService::isConfigured()
+        ) {
+            try {
+                $lookupId = MidtransService::isMidtransTransactionId($sale->qris_transaction_id)
+                    ? $sale->invoice_number
+                    : $sale->qris_transaction_id;
+
+                $transaction = MidtransService::getTransactionStatus($lookupId);
+                $midtransStatus = $transaction['transaction_status'] ?? null;
+
+                if (MidtransService::isPaid($transaction)) {
                     $sale->update(['payment_status' => 'paid']);
                 }
             } catch (\Throwable) {
@@ -280,6 +319,7 @@ class OrderController extends Controller
             'payment_status' => $sale->payment_status,
             'order_status' => $sale->order_status,
             'qris_transaction_id' => $sale->qris_transaction_id,
+            'midtrans_status' => $midtransStatus,
         ]);
     }
 }
