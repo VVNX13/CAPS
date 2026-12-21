@@ -1,7 +1,7 @@
 {{--
     Single owner navbar for every page in the owner area.
 
-    Non-admin owners (makanan / minuman) see: Dashboard, Laporan, Stok, Keluar.
+    Non-admin owners (makanan / minuman) see: Dashboard, Menu Makanan/Minuman, Laporan, Stok, Keluar.
     Admin sees all links in one flat row using compact .btn-nav buttons.
 --}}
 @php
@@ -61,19 +61,19 @@
                 Stok
             </a>
 
-            @if ($navIsAdmin)
-                {{-- Kelola Menu --}}
-                <a href="{{ route('owner.products') }}"
-                   class="btn btn-nav {{ $navCurrent === 'products' ? 'btn-primary' : 'btn-outline' }}"
-                   title="Kelola Menu">
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
-                        <rect x="9" y="3" width="6" height="4" rx="1" ry="1"/>
-                        <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
-                    </svg>
-                    Menu
-                </a>
+            {{-- Kelola Menu (mandiri untuk owner makanan/minuman, monitoring untuk admin) --}}
+            <a href="{{ route('owner.products') }}"
+               class="btn btn-nav {{ $navCurrent === 'products' ? 'btn-primary' : 'btn-outline' }}"
+               title="{{ $navIsAdmin ? 'Kelola Menu' : ('Menu ' . ($navUser?->scopeLabel() ?? '')) }}">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/>
+                    <rect x="9" y="3" width="6" height="4" rx="1" ry="1"/>
+                    <line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/>
+                </svg>
+                {{ $navIsAdmin ? 'Menu' : ('Menu ' . ($navUser?->scopeLabel() ?? '')) }}
+            </a>
 
+            @if ($navIsAdmin)
                 {{-- Belum Bayar --}}
                 <a href="{{ route('owner.unpaid') }}"
                    class="btn btn-nav {{ $navCurrent === 'unpaid' ? 'btn-primary' : 'btn-outline' }}"
