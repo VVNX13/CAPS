@@ -33,10 +33,13 @@ Route::middleware('web')->group(function () {
     // Looked up by phone number with no customer account to authenticate
     // against, so the only defence against walking a range of numbers and
     // reading other people's orders is a request limit.
-    Route::middleware('throttle:10,1')->group(function () {
+    Route::middleware('throttle:30,1')->group(function () {
         Route::get('/orders/status/{invoice}', [OrderController::class, 'status'])
             ->where('invoice', '[A-Za-z0-9\-]+')
             ->name('orders.status');
+    });
+
+    Route::middleware('throttle:10,1')->group(function () {
         Route::get('/orders/history', [CustomerHistoryController::class, 'show'])->name('orders.history');
     });
 
@@ -83,6 +86,12 @@ Route::middleware('web')->group(function () {
             Route::get('/owner/qris/settings', [QrisController::class, 'getSettings'])->name('owner.qris.get');
             Route::post('/owner/qris/settings', [QrisController::class, 'saveSettings'])->name('owner.qris.save');
             Route::post('/owner/qris/test', [QrisController::class, 'testGenerate'])->name('owner.qris.test');
+            Route::get('/owner/qris/test-status/{orderId}', [QrisController::class, 'testStatus'])
+                ->where('orderId', '[A-Za-z0-9\-]+')
+                ->name('owner.qris.test-status');
+
+            Route::get('/owner/midtrans/settings', [QrisController::class, 'getMidtransSettings'])->name('owner.midtrans.get');
+            Route::post('/owner/midtrans/settings', [QrisController::class, 'saveMidtransSettings'])->name('owner.midtrans.save');
 
             Route::get('/owner/qrisify/settings', [QrisifyController::class, 'getSettings'])->name('owner.qrisify.get');
             Route::post('/owner/qrisify/settings', [QrisifyController::class, 'saveSettings'])->name('owner.qrisify.save');

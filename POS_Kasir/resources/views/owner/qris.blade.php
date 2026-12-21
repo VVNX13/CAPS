@@ -1,11 +1,11 @@
 @extends('layouts.app')
 
-@section('title', 'Pengaturan QRIS Dinamis - ' . config('app.name'))
+@section('title', 'Pengaturan QRIS Midtrans - ' . config('app.name'))
 
 @section('content')
     @include('owner.partials.navbar', [
         'current' => 'qris',
-        'title' => 'QRIS Dinamis',
+        'title' => 'QRIS Midtrans',
     ])
 
     <main class="container">
@@ -13,78 +13,134 @@
         <div class="info-card">
             <span class="icon-chip icon-chip-lg icon-chip-blue"><x-icon name="credit-card" /></span>
             <div>
-                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--info-text); margin-bottom: 4px;">QRIS-ify Gateway (Verified Auto-Paid) + Fallback QR Dinamis Lokal</h2>
+                <h2 style="font-size: 1.15rem; font-weight: 800; color: var(--info-text); margin-bottom: 4px;">Midtrans QRIS Gateway (Sandbox &amp; Simulator) + Fallback QR Lokal</h2>
                 <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5;">
-                    Sistem ini menggunakan <strong>QRIS-ify API</strong> untuk membuat QRIS Dinamis dengan nominal pas otomatis. Ketika pelanggan membayar, status pesanan <strong>berubah LUNAS secara otomatis</strong> via Webhook. Jika QRIS-ify tidak tersedia, sistem akan fallback ke generator QRIS lokal.
+                    Sistem ini menggunakan <strong>Midtrans Core API (QRIS)</strong> untuk membuat QRIS Dinamis otomatis dengan nominal pas. Pembayaran dapat disimulasikan lewat <strong>Midtrans Payment Simulator</strong> dan status pesanan akan <strong>berubah LUNAS otomatis</strong> lewat polling status maupun HTTP Notification Webhook.
                 </p>
             </div>
         </div>
 
-        <!-- QRIS-ify API Settings -->
+        <!-- Midtrans QRIS API Settings -->
         <div class="card p-4" style="margin-bottom: 24px; border: 2px solid #10b981; box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.1);">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
                 <div style="display:flex; align-items:center; gap:10px;">
                     <span class="icon-chip icon-chip-green" style="color:var(--success-text); background:var(--tint-success);"><x-icon name="zap" /></span>
                     <div>
-                        <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin:0;">QRIS-ify API Gateway (Auto-Verified)</h3>
-                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;">Bayar QRIS → LUNAS otomatis. Tanpa klik kasir.</p>
+                        <h3 style="font-size: 1.05rem; font-weight: 800; color: var(--text-main); margin:0;">Midtrans Core API Gateway (QRIS)</h3>
+                        <p style="font-size: 0.8rem; color: var(--text-muted); margin: 2px 0 0;">Bayar di Midtrans Simulator &rarr; status struk otomatis LUNAS.</p>
                     </div>
                 </div>
-                <div style="display:flex; align-items:center; gap:8px;">
-                    <span id="qrisifyStatusBadge" class="brand-badge" style="background:var(--tint-success); color:var(--success-text);"><x-icon name="zap" /> Active</span>
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                    <span id="midtransStatusBadge" class="brand-badge" style="background:var(--tint-success); color:var(--success-text);"><x-icon name="zap" /> Sandbox Active</span>
                     <label style="display:flex; align-items:center; gap:6px; cursor:pointer; font-size:0.85rem; font-weight:600;">
-                        <input type="checkbox" id="qrisifyToggle" onchange="toggleQrisify(this)" style="width:18px; height:18px;">
-                        Aktifkan QRIS-ify
+                        <input type="checkbox" id="midtransToggle" onchange="toggleMidtrans(this)" style="width:18px; height:18px;">
+                        Aktifkan Midtrans QRIS
                     </label>
                 </div>
             </div>
-            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap:16px;">
+
+            <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap:16px;">
                 <div>
-                    <label class="form-label" for="qrisifyApiKeyInput" style="font-size:0.8rem;">API Key (dari dashboard QRIS-ify):</label>
+                    <label class="form-label" for="midtransKeyNameInput" style="font-size:0.8rem;">Key Name:</label>
+                    <input type="text" id="midtransKeyNameInput" class="form-control" placeholder="Capstone Kel 2" style="font-size:0.85rem;">
+                </div>
+                <div>
+                    <label class="form-label" for="midtransServerKeyInput" style="font-size:0.8rem;">Server Key (Midtrans Sandbox / Production):</label>
                     <div style="display:flex; gap:6px;">
-                        <input type="password" id="qrisifyApiKeyInput" class="form-control" placeholder="qris_live_..." style="font-family:monospace; font-size:0.8rem;">
-                        <button type="button" class="btn btn-outline btn-sm" onclick="toggleApiKeyVisibility()" aria-label="Tampilkan API Key"><x-icon name="eye" /></button>
+                        <input type="password" id="midtransServerKeyInput" class="form-control" placeholder="SB-Mid-server-..." style="font-family:monospace; font-size:0.8rem;">
+                        <button type="button" class="btn btn-outline btn-sm" onclick="toggleServerKeyVisibility()" aria-label="Tampilkan Server Key"><x-icon name="eye" /></button>
                     </div>
                 </div>
                 <div style="display:flex; align-items:flex-end; gap:8px; flex-wrap:wrap;">
-                    <button type="button" class="btn btn-success" onclick="saveQrisifySettings()" style="flex:1;">
-                        <x-icon name="save" /> Simpan API Key
+                    <button type="button" class="btn btn-success" onclick="saveMidtransSettings()" style="flex:1;">
+                        <x-icon name="save" /> Simpan Server Key
                     </button>
-                    <a href="https://qrisify.adihub.my.id" target="_blank" class="btn btn-outline btn-sm">
-                        <x-icon name="external-link" /> Dashboard QRIS-ify
+                    <a href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm">
+                        <x-icon name="external-link" /> Midtrans Simulator
                     </a>
                 </div>
             </div>
-            <div id="qrisifySettingsResult" style="margin-top:12px; display:none; font-size:0.82rem;"></div>
+            <div style="font-size:0.76rem; color:var(--text-muted); margin-top:10px;">
+                Mode Sandbox terdeteksi otomatis jika Server Key diawali <code>SB-</code>. Kelola key di
+                <a href="https://dashboard.sandbox.midtrans.com" target="_blank" rel="noopener noreferrer" style="color:var(--info-text); font-weight:600;">Dashboard Midtrans Sandbox</a>.
+            </div>
+            <div id="midtransSettingsResult" style="margin-top:12px; display:none; font-size:0.82rem;"></div>
         </div>
 
         <div class="qris-grid">
-            <!-- Left: Settings Form -->
+            <!-- Left: Midtrans QRIS Live Simulator Tester -->
             <div class="card p-4">
-                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: var(--text-main);" class="with-icon"><x-icon name="sliders" /> Payload QRIS Statis Toko Anda</h3>
+                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 8px; color: var(--text-main);" class="with-icon"><x-icon name="flask" /> Uji Coba Midtrans QRIS Simulator</h3>
+                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
+                    Buat transaksi uji coba ke <strong>Midtrans Sandbox</strong>, salin <em>QR Code Image URL</em>, lalu bayar di <strong>Midtrans QRIS Simulator</strong> untuk mengetes verifikasi otomatis.
+                </p>
 
-                <!-- QRIS Physical Image Preview (from uploaded merchant file) -->
-                <div id="qrisPhysicalPreview" style="text-align:center; margin-bottom:16px; padding:14px; background:var(--tint-warning); border:1px dashed #f59e0b; border-radius:12px;">
-                    <div style="font-size:0.75rem; font-weight:700; color:var(--warning-text); margin-bottom:8px;"><x-icon name="camera" /> QRIS Fisik Merchant (Auto-decoded dari foto Anda)</div>
-                    <img src="{{ asset_versioned('assets/images/merchant_qris.jpg') }}" alt="QRIS Fisik Merchant" style="max-width:180px; border-radius:10px; border:2px solid #f59e0b; box-shadow:0 2px 8px rgba(0,0,0,0.1);">
-                    <div style="font-size:0.72rem; color:var(--warning-text); margin-top:6px;"><x-icon name="check-circle" /> String QRIS berhasil dibaca otomatis dari foto ini</div>
+                <div style="display: flex; gap: 10px; margin-bottom: 16px; align-items: flex-end;">
+                    <div style="flex: 1;">
+                        <label class="form-label" for="testAmount">Nominal Uji Coba (Rp):</label>
+                        <input type="number" id="testAmount" class="form-control" value="25000" min="1000" step="500">
+                    </div>
+                    <button type="button" id="btnTestMidtrans" class="btn btn-success" onclick="testGenerateMidtransQris()">
+                        <x-icon name="zap" /> Generate QR Midtrans
+                    </button>
                 </div>
+
+                <!-- Dynamic QR Output Display -->
+                <div id="dynamicQrResult" style="text-align: center; padding: 20px; background: var(--surface-2); border-radius: 16px; border: 1px dashed var(--border-strong);">
+                    <div id="qrLoadingText" style="color: var(--text-muted); font-size: 0.9rem;">Klik tombol di atas untuk membuat QRIS uji coba via Midtrans Sandbox</div>
+                    <div id="qrOutputContainer" style="display: none;">
+                        <div class="qris-badge-official">
+                            <span style="font-weight: 800; color: var(--danger-text);">QRIS</span>
+                            <span style="font-size: 0.75rem; color: var(--text-muted);">Midtrans Sandbox Dynamic QR</span>
+                        </div>
+                        <img id="testQrImage" src="" alt="Midtrans Dynamic QRIS" style="width: 210px; height: 210px; border-radius: 12px; margin: 12px auto; display: block; background: #ffffff; padding: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
+
+                        <div style="font-size: 1.25rem; font-weight: 800; color: var(--info-text);" id="testFormattedAmount">Rp 25.000</div>
+                        <div style="font-size: 0.78rem; margin-top: 4px;">
+                            Order ID: <code id="testOrderId">-</code> &middot; Status:
+                            <strong id="testTxStatusBadge" style="color: var(--warning-text); text-transform: uppercase;">PENDING</strong>
+                        </div>
+
+                        <div style="margin-top: 14px; text-align: left; background: var(--card-bg); padding: 12px; border-radius: 10px; border: 1px solid var(--border-color);">
+                            <label class="form-label" for="testQrCodeUrlInput" style="font-size:0.75rem; margin-bottom:6px;">QR Code Image URL (tempel di Midtrans Simulator):</label>
+                            <div style="display:flex; gap:6px; margin-bottom:10px;">
+                                <input type="text" id="testQrCodeUrlInput" class="form-control" readonly style="font-family:monospace; font-size:0.73rem;">
+                                <button type="button" class="btn btn-outline btn-sm" onclick="copyToClipboard('testQrCodeUrlInput', 'QR Code Image URL disalin!')"><x-icon name="copy" /> Salin</button>
+                            </div>
+                            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                                <a id="testSimulatorLink" href="https://simulator.sandbox.midtrans.com/v2/qris/index" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="flex:1; justify-content:center;">
+                                    <x-icon name="external-link" /> Buka Simulator
+                                </a>
+                                <button type="button" id="btnCheckTestStatus" class="btn btn-outline btn-sm" onclick="checkTestMidtransStatus()" style="flex:1; justify-content:center;">
+                                    <x-icon name="refresh" /> Cek Status Midtrans
+                                </button>
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 10px; text-align: left; background: var(--card-bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.72rem; font-family: monospace; word-break: break-all; color: var(--text-muted);" id="testDynamicString"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right: Local Static QRIS Fallback Form -->
+            <div class="card p-4">
+                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 12px; color: var(--text-main);" class="with-icon"><x-icon name="sliders" /> Fallback QRIS Statis Lokal</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-bottom: 14px;">
+                    Hanya dipakai sebagai cadangan jika Midtrans dinonaktifkan atau sedang tidak dapat dijangkau.
+                </p>
 
                 <form onsubmit="saveQrisSettings(event)">
                     <div class="form-group">
                         <label class="form-label" for="staticQrisInput">Raw String QRIS Statis (EMVCo Payload):</label>
-                        <textarea id="staticQrisInput" class="form-control" rows="4" placeholder="00020101021126600014ID.LINKAJA.WWW..." required style="font-family: monospace; font-size: 0.78rem; word-break: break-all;"></textarea>
-                        <span style="font-size: 0.75rem; color: var(--text-muted); margin-top: 4px; display: block;">
-                            <x-icon name="lightbulb" /> String di atas didapat otomatis dari foto QRIS fisik toko Anda. Anda bisa memperbaruinya kapan saja jika QRIS berubah.
-                        </span>
+                        <textarea id="staticQrisInput" class="form-control" rows="4" placeholder="00020101021126600014..." required style="font-family: monospace; font-size: 0.78rem; word-break: break-all;"></textarea>
                     </div>
 
-                    <div style="display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap;">
+                    <div style="display: flex; gap: 10px; margin-top: 14px; flex-wrap: wrap;">
                         <button type="submit" id="btnSaveQris" class="btn btn-primary" style="flex: 1;">
-                            <x-icon name="save" /> Simpan &amp; Aktifkan QRIS
+                            <x-icon name="save" /> Simpan Fallback QRIS
                         </button>
                         <button type="button" class="btn btn-outline" onclick="resetDefaultQris()">
-                            <x-icon name="refresh" /> Reset ke QRIS Toko
+                            <x-icon name="refresh" /> Reset Default
                         </button>
                     </div>
                 </form>
@@ -92,7 +148,7 @@
                 <!-- Parsed Info Box -->
                 <div id="parsedInfoBox" style="margin-top: 16px; padding: 14px; background: var(--tint-success); border-radius: 12px; border: 1px solid var(--tint-success-border); display: none;">
                     <div style="display:flex; align-items:center; gap:6px; font-weight: 800; font-size: 0.85rem; color: var(--success-text); margin-bottom: 10px;">
-                        <x-icon name="check-circle" /> QRIS Terverifikasi &amp; Aktif
+                        <x-icon name="check-circle" /> Fallback QRIS Valid
                     </div>
                     <div style="font-size: 0.85rem; line-height: 1.9; color:var(--success-text);">
                         <div><x-icon name="store" /> Merchant: <strong id="parsedMerchantName" style="color: var(--success-text);">-</strong></div>
@@ -101,67 +157,32 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Right: Dynamic Simulator & Tester -->
-            <div class="card p-4">
-                <h3 style="font-size: 1.05rem; font-weight: 800; margin-bottom: 16px; color: var(--text-main);" class="with-icon"><x-icon name="flask" /> Simulator &amp; Uji Dynamic QRIS</h3>
-                <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px;">
-                    Uji coba generate QRIS dengan nominal tertentu dan scan dengan aplikasi e-Wallet (BCA, GoPay, OVO, Dana, ShopeePay) untuk memastikan nominal otomatis terkunci.
-                </p>
-
-                <div style="display: flex; gap: 10px; margin-bottom: 16px; align-items: flex-end;">
-                    <div style="flex: 1;">
-                        <label class="form-label" for="testAmount">Nominal Uji Coba (Rp):</label>
-                        <input type="number" id="testAmount" class="form-control" value="25000" min="1000" step="500">
-                    </div>
-                    <button type="button" class="btn btn-success" onclick="testGenerateQris()">
-                        <x-icon name="zap" /> Generate Dynamic QR
-                    </button>
-                </div>
-
-                <!-- Dynamic QR Output Display -->
-                <div id="dynamicQrResult" style="text-align: center; padding: 20px; background: var(--surface-2); border-radius: 16px; border: 1px dashed var(--border-strong);">
-                    <div id="qrLoadingText" style="color: var(--text-muted); font-size: 0.9rem;">Klik tombol di atas untuk melihat preview QR Dinamis</div>
-                    <div id="qrOutputContainer" style="display: none;">
-                        <div class="qris-badge-official">
-                            <span style="font-weight: 800; color: var(--danger-text);">QRIS</span>
-                            <span style="font-size: 0.75rem; color: var(--text-muted);">Pembayaran Digital Terverifikasi</span>
-                        </div>
-                        <img id="testQrImage" src="" alt="Dynamic QRIS" style="width: 200px; height: 200px; border-radius: 12px; margin: 12px auto; display: block; background: var(--card-bg); padding: 8px; border: 1px solid var(--border-color); box-shadow: var(--shadow-sm);">
-
-                        <div style="font-size: 1.25rem; font-weight: 800; color: var(--info-text);" id="testFormattedAmount">Rp 25.000</div>
-                        <div style="font-size: 0.75rem; color: var(--success-text); font-weight: 700; margin-top: 2px;"><x-icon name="check-circle" /> Tag 54 &amp; CRC16 Valid</div>
-
-                        <div style="margin-top: 14px; text-align: left; background: var(--card-bg); padding: 10px; border-radius: 8px; border: 1px solid var(--border-color); font-size: 0.75rem; font-family: monospace; word-break: break-all;" id="testDynamicString"></div>
-                    </div>
-                </div>
-            </div>
         </div>
 
-        <!-- Section: Universal Webhook & Auto Confirmation -->
+        <!-- Section: Webhook & Midtrans HTTP Notification -->
         <div class="card p-4" style="margin-top: 28px; border: 2px solid #3b82f6; box-shadow: 0 10px 25px -5px rgba(59, 130, 246, 0.1);">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
                 <div>
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span class="icon-chip icon-chip-blue"><x-icon name="plug" /></span>
-                        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-main); margin:0;">Integrasi API Webhook Otomatis (Auto-Lunas)</h3>
+                        <h3 style="font-size: 1.2rem; font-weight: 800; color: var(--text-main); margin:0;">Webhook &amp; Midtrans Payment Notification URL</h3>
                     </div>
                     <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">
-                        Gunakan endpoint ini untuk memverifikasi pembayaran secara otomatis tanpa kasir klik manual. Cocok untuk bot forwarder notifikasi HP atau Payment Gateway.
+                        Endpoint ini menerima notifikasi otomatis dari <strong>Midtrans HTTP Notification</strong> (verifikasi SHA-512 <code>signature_key</code>) maupun webhook kustom. Di <code>localhost</code>, halaman struk juga otomatis polling ke API Midtrans sehingga tidak wajib pakai ngrok.
                     </p>
                 </div>
                 <span class="brand-badge badge-food" style="background:var(--tint-info); color:var(--info-text); font-size:0.75rem; border:1px solid var(--tint-info-border);">
-                    <x-icon name="zap" /> Universal Webhook Active
+                    <x-icon name="zap" /> Midtrans + Universal Webhook Active
                 </span>
             </div>
 
             <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap:20px;">
                 <!-- Left: Webhook Credentials -->
                 <div style="background:var(--surface-2); padding:18px; border-radius:14px; border:1px solid var(--border-color);">
-                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--text-main); margin-bottom:14px;" class="with-icon"><x-icon name="key" /> Kredensial Webhook</h4>
+                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--text-main); margin-bottom:14px;" class="with-icon"><x-icon name="key" /> Endpoint &amp; Kredensial Webhook</h4>
 
                     <div class="form-group mb-3">
-                        <label class="form-label" for="webhookUrlInput" style="font-size:0.8rem;">Endpoint URL Webhook (POST):</label>
+                        <label class="form-label" for="webhookUrlInput" style="font-size:0.8rem;">Payment Notification URL (POST):</label>
                         <div style="display:flex; gap:6px;">
                             <input type="text" id="webhookUrlInput" class="form-control" readonly style="font-family:monospace; font-size:0.8rem; background:var(--card-bg);">
                             <button type="button" class="btn btn-outline btn-sm" onclick="copyToClipboard('webhookUrlInput', 'URL Webhook disalin!')"><x-icon name="copy" /> Salin</button>
@@ -169,7 +190,7 @@
                     </div>
 
                     <div class="form-group mb-3">
-                        <label class="form-label" style="font-size:0.8rem;">Header Verifikasi:</label>
+                        <label class="form-label" style="font-size:0.8rem;">Header Verifikasi (Webhook Kustom):</label>
                         <input type="text" class="form-control" readonly value="X-Webhook-Secret" style="font-family:monospace; font-size:0.8rem; background:var(--card-bg);">
                     </div>
 
@@ -194,14 +215,14 @@
 
                 <!-- Right: Simulator / Direct Tester -->
                 <div style="background:var(--tint-success); padding:18px; border-radius:14px; border:1px solid var(--tint-success-border);">
-                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--success-text); margin-bottom:14px;" class="with-icon"><x-icon name="flask" /> Simulator / Tester Webhook</h4>
+                    <h4 style="font-size:0.95rem; font-weight:700; color:var(--success-text); margin-bottom:14px;" class="with-icon"><x-icon name="flask" /> Simulator / Tester Webhook Manual</h4>
                     <p style="font-size:0.8rem; color:var(--success-text); margin-bottom:12px;">
                         Uji coba kirim sinyal webhook langsung untuk melunasi salah satu pesanan secara otomatis:
                     </p>
 
                     <div class="form-group mb-3">
                         <label class="form-label" for="testWebhookInvoice" style="font-size:0.8rem;">Nomor Invoice Transaksi:</label>
-                        <input type="text" id="testWebhookInvoice" class="form-control" placeholder="Contoh: INV-20260925-..." style="background:var(--card-bg);">
+                        <input type="text" id="testWebhookInvoice" class="form-control" placeholder="Contoh: INV-20261221-..." style="background:var(--card-bg);">
                     </div>
 
                     <button type="button" class="btn btn-success" style="width:100%; margin-top:6px;" onclick="runWebhookTest()">
@@ -212,14 +233,12 @@
                 </div>
             </div>
 
-            <!-- Bottom: Quick Android / Gateway Guide -->
+            <!-- Bottom: Midtrans Dashboard Notification Setup Guide -->
             <div style="margin-top:20px; padding:16px; background:var(--card-bg); border-radius:12px; border:1px dashed var(--border-strong);">
-                <div style="font-weight:700; font-size:0.85rem; color:var(--text-main); margin-bottom:6px;"><x-icon name="smartphone" /> Panduan Menghubungkan ke HP Kasir (Otomatis 100%):</div>
+                <div style="font-weight:700; font-size:0.85rem; color:var(--text-main); margin-bottom:6px;"><x-icon name="smartphone" /> Panduan Integrasi Midtrans Sandbox &amp; Simulator:</div>
                 <div style="font-size:0.8rem; color:var(--text-muted); line-height:1.6;">
-                    1. Pasang aplikasi pembaca notifikasi di HP tempat akun GoPay / BCA Merchant terpasang (misal: <em>MacroDroid</em> atau <em>Tasker</em>).<br>
-                    2. Buat pemicu (trigger): Saat ada notifikasi dari GoPay / BCA dengan kata kunci <em>"Pembayaran diterima"</em>.<br>
-                    3. Buat aksi (action): Kirim HTTP POST ke <strong><span class="url-span" id="guideWhUrl">/api/webhook/payment</span></strong> dengan Header <code>X-Webhook-Secret</code> dan body JSON <code>{"message": "[notification_text]"}</code>.<br>
-                    4. Server POS kasir akan otomatis memverifikasi dan mengubah status pesanan yang sesuai menjadi <strong>LUNAS</strong> dalam sekejap!
+                    1. <strong>Untuk Pengujian Lokal (localhost):</strong> Buat pesanan QRIS di halaman pelanggan &rarr; salin <em>QR Code Image URL</em> dari struk &rarr; buka <strong>Midtrans QRIS Simulator</strong> &rarr; tempel URL lalu klik <strong>Scan QR &rarr; Pay</strong>. Halaman struk otomatis mengecek status ke Midtrans setiap 4 detik dan langsung berubah <strong>LUNAS</strong>.<br>
+                    2. <strong>Untuk Production / Server Publik:</strong> Masuk ke Dashboard Midtrans &rarr; <em>Settings &rarr; Configuration</em> &rarr; isi <strong>Payment Notification URL</strong> dengan <strong><span class="url-span" id="guideWhUrl">/api/webhook/payment</span></strong> agar Midtrans mengirim callback real-time.
                 </div>
             </div>
         </div>
@@ -232,12 +251,16 @@
         const qrisSettingsUrl = @js(route('owner.qris.get'));
         const qrisSettingsSaveUrl = @js(route('owner.qris.save'));
         const qrisTestUrl = @js(route('owner.qris.test'));
-        const qrisifySettingsUrl = @js(route('owner.qrisify.get'));
-        const qrisifySettingsSaveUrl = @js(route('owner.qrisify.save'));
+        const qrisTestStatusBaseUrl = @js(url('/api/owner/qris/test-status'));
+        const midtransSettingsUrl = @js(route('owner.midtrans.get'));
+        const midtransSettingsSaveUrl = @js(route('owner.midtrans.save'));
         const webhookConfigUrl = @js(route('owner.webhook.config'));
         const webhookSecretUpdateUrl = @js(route('owner.webhook.update'));
         const webhookSecretRegenerateUrl = @js(route('owner.webhook.regenerate'));
         const webhookPaymentUrl = @js(route('webhooks.payment'));
+
+        let currentTestOrderId = null;
+        let testStatusTimer = null;
 
         async function loadQrisSettings() {
             try {
@@ -246,8 +269,6 @@
                 if (data.success) {
                     document.getElementById('staticQrisInput').value = data.data.static_payload;
                     displayParsedInfo(data.data.details);
-                    // auto run test
-                    testGenerateQris();
                 }
             } catch (e) {
                 console.error(e);
@@ -280,7 +301,6 @@
                 if (data.success) {
                     alert(data.message);
                     displayParsedInfo(data.data.details);
-                    testGenerateQris();
                 } else {
                     alert('Gagal: ' + data.message);
                 }
@@ -288,39 +308,203 @@
                 alert('Gagal simpan: ' + err.message);
             } finally {
                 btn.disabled = false;
-                btn.innerHTML = icon('save') + ' Simpan &amp; Aktifkan QRIS';
+                btn.innerHTML = icon('save') + ' Simpan Fallback QRIS';
             }
         }
 
-        async function testGenerateQris() {
+        // ================= MIDTRANS QRIS TESTER JS =================
+        async function testGenerateMidtransQris() {
             const amount = document.getElementById('testAmount').value;
-            const payload = document.getElementById('staticQrisInput').value.trim();
+            const btn = document.getElementById('btnTestMidtrans');
+            const loadingText = document.getElementById('qrLoadingText');
+            const cont = document.getElementById('qrOutputContainer');
+
+            if (testStatusTimer) {
+                clearInterval(testStatusTimer);
+                testStatusTimer = null;
+            }
+
+            btn.disabled = true;
+            btn.innerText = 'Menghubungi Midtrans...';
+            loadingText.style.display = 'block';
+            loadingText.innerText = 'Membuat transaksi QRIS ke Midtrans Sandbox...';
+            cont.style.display = 'none';
 
             try {
                 const res = await fetch(qrisTestUrl, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ amount, static_payload: payload })
+                    body: JSON.stringify({ amount, mode: 'midtrans' })
                 });
                 const data = await res.json();
                 if (data.success) {
-                    document.getElementById('qrLoadingText').style.display = 'none';
-                    const cont = document.getElementById('qrOutputContainer');
+                    currentTestOrderId = data.data.order_id;
+                    loadingText.style.display = 'none';
                     cont.style.display = 'block';
                     document.getElementById('testQrImage').src = data.data.qr_image_url;
-                    document.getElementById('testFormattedAmount').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount);
-                    document.getElementById('testDynamicString').innerText = 'Payload Dinamis: ' + data.data.dynamic_payload;
+                    document.getElementById('testFormattedAmount').innerText = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(data.data.amount);
+                    document.getElementById('testOrderId').innerText = data.data.order_id;
+                    document.getElementById('testQrCodeUrlInput').value = data.data.qr_code_url || data.data.qr_image_url;
+                    document.getElementById('testSimulatorLink').href = data.data.simulator_url || 'https://simulator.sandbox.midtrans.com/v2/qris/index';
+                    document.getElementById('testDynamicString').innerText = 'QR String: ' + (data.data.dynamic_payload || '-');
+                    updateTestStatusBadge(data.data.transaction_status || 'pending', false);
+
+                    // Auto-poll every 4s while admin tests in Midtrans Simulator
+                    testStatusTimer = setInterval(() => checkTestMidtransStatus(true), 4000);
+                } else {
+                    loadingText.innerText = 'Gagal: ' + (data.message || 'Tidak dapat membuat QRIS Midtrans.');
                 }
             } catch (err) {
-                console.error(err);
+                loadingText.innerText = 'Error: ' + err.message;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = icon('zap') + ' Generate QR Midtrans';
+            }
+        }
+
+        function updateTestStatusBadge(status, isPaid) {
+            const badge = document.getElementById('testTxStatusBadge');
+            if (!badge) return;
+            if (isPaid) {
+                badge.innerText = 'LUNAS (' + status.toUpperCase() + ')';
+                badge.style.color = '#059669';
+            } else {
+                badge.innerText = (status || 'pending').toUpperCase();
+                badge.style.color = 'var(--warning-text)';
+            }
+        }
+
+        async function checkTestMidtransStatus(silent = false) {
+            if (!currentTestOrderId) return;
+            const btn = document.getElementById('btnCheckTestStatus');
+            if (!silent && btn) btn.disabled = true;
+
+            try {
+                const res = await fetch(qrisTestStatusBaseUrl + '/' + encodeURIComponent(currentTestOrderId));
+                const data = await res.json();
+                if (data.success) {
+                    const isPaid = Boolean(data.data.is_paid);
+                    const status = data.data.transaction_status || 'pending';
+                    updateTestStatusBadge(status, isPaid);
+
+                    if (isPaid && testStatusTimer) {
+                        clearInterval(testStatusTimer);
+                        testStatusTimer = null;
+                        if (!silent) alert('Pembayaran Midtrans Simulator BERHASIL terdeteksi (LUNAS / settlement)!');
+                    } else if (!silent) {
+                        alert('Status transaksi ' + currentTestOrderId + ' saat ini: ' + status.toUpperCase());
+                    }
+                } else if (!silent) {
+                    alert('Gagal cek status: ' + data.message);
+                }
+            } catch (e) {
+                if (!silent) alert('Error: ' + e.message);
+            } finally {
+                if (!silent && btn) btn.disabled = false;
             }
         }
 
         function resetDefaultQris() {
-            if (confirm('Kembalikan ke string QRIS contoh default?')) {
+            if (confirm('Kembalikan ke string QRIS default?')) {
                 document.getElementById('staticQrisInput').value = DEFAULT_SAMPLE;
-                testGenerateQris();
             }
+        }
+
+        // ================= MIDTRANS SETTINGS JS =================
+        async function loadMidtransSettings() {
+            try {
+                const res = await fetch(midtransSettingsUrl);
+                const data = await res.json();
+                if (data.success) {
+                    document.getElementById('midtransKeyNameInput').value = data.data.key_name || 'Capstone Kel 2';
+                    document.getElementById('midtransServerKeyInput').value = data.data.server_key || '';
+                    document.getElementById('midtransToggle').checked = Boolean(data.data.enabled);
+                    updateMidtransBadge(Boolean(data.data.enabled), Boolean(data.data.is_production));
+                }
+            } catch (e) {
+                console.error('Failed to load Midtrans config:', e);
+            }
+        }
+
+        function updateMidtransBadge(enabled, isProduction) {
+            const badge = document.getElementById('midtransStatusBadge');
+            if (!badge) return;
+            if (!enabled) {
+                badge.style.background = '#fee2e2';
+                badge.style.color = '#dc2626';
+                badge.innerHTML = icon('pause') + ' Disabled';
+            } else if (isProduction) {
+                badge.style.background = '#d1fae5';
+                badge.style.color = '#059669';
+                badge.innerHTML = icon('zap') + ' Production Active';
+            } else {
+                badge.style.background = '#dbeafe';
+                badge.style.color = '#1d4ed8';
+                badge.innerHTML = icon('flask') + ' Sandbox Active';
+            }
+        }
+
+        async function saveMidtransSettings() {
+            const keyName = document.getElementById('midtransKeyNameInput').value.trim();
+            const serverKey = document.getElementById('midtransServerKeyInput').value.trim();
+            const enabled = document.getElementById('midtransToggle').checked;
+            const resultBox = document.getElementById('midtransSettingsResult');
+
+            if (!serverKey) {
+                alert('Masukkan Server Key Midtrans terlebih dahulu');
+                return;
+            }
+
+            resultBox.style.display = 'block';
+            resultBox.style.background = '#eff6ff';
+            resultBox.style.border = '1px solid #bfdbfe';
+            resultBox.style.color = '#1e40af';
+            resultBox.style.padding = '10px 12px';
+            resultBox.style.borderRadius = '8px';
+            resultBox.innerText = 'Menyimpan konfigurasi Midtrans...';
+
+            try {
+                const res = await fetch(midtransSettingsSaveUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ key_name: keyName, server_key: serverKey, enabled })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    resultBox.style.background = '#ecfdf5';
+                    resultBox.style.border = '1px solid #10b981';
+                    resultBox.style.color = '#065f46';
+                    resultBox.innerHTML = iconText('check-circle', data.message);
+                    updateMidtransBadge(Boolean(data.data.enabled), Boolean(data.data.is_production));
+                } else {
+                    resultBox.style.background = '#fef2f2';
+                    resultBox.style.border = '1px solid #f87171';
+                    resultBox.style.color = '#991b1b';
+                    resultBox.innerHTML = iconText('x-circle', 'Gagal menyimpan: ' + data.message);
+                }
+            } catch (e) {
+                resultBox.innerText = 'Error: ' + e.message;
+            }
+        }
+
+        async function toggleMidtrans(checkbox) {
+            const enabled = checkbox.checked;
+            const serverKey = document.getElementById('midtransServerKeyInput').value.trim();
+            updateMidtransBadge(enabled, serverKey !== '' && !serverKey.startsWith('SB-'));
+            try {
+                await fetch(midtransSettingsSaveUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ enabled })
+                });
+            } catch (e) {
+                console.error(e);
+            }
+        }
+
+        function toggleServerKeyVisibility() {
+            const input = document.getElementById('midtransServerKeyInput');
+            input.type = (input.type === 'password') ? 'text' : 'password';
         }
 
         // ================= WEBHOOK INTEGRATION JS =================
@@ -337,96 +521,6 @@
             } catch (err) {
                 console.error('Failed to load webhook config:', err);
             }
-        }
-
-        // ================= QRIS-ify SETTINGS JS =================
-        async function loadQrisifySettings() {
-            try {
-                const res = await fetch(qrisifySettingsUrl);
-                const data = await res.json();
-                if (data.success) {
-                    document.getElementById('qrisifyApiKeyInput').value = data.data.api_key;
-                    document.getElementById('qrisifyToggle').checked = data.data.enabled;
-                    updateQrisifyBadge(data.data.enabled);
-                }
-            } catch (e) {
-                console.error('Failed to load QRIS-ify config:', e);
-            }
-        }
-
-        function updateQrisifyBadge(enabled) {
-            const badge = document.getElementById('qrisifyStatusBadge');
-            if (!badge) return;
-            if (enabled) {
-                badge.style.background = '#d1fae5';
-                badge.style.color = '#059669';
-                badge.innerHTML = icon('zap') + ' Active';
-            } else {
-                badge.style.background = '#fee2e2';
-                badge.style.color = '#dc2626';
-                badge.innerHTML = icon('pause') + ' Disabled';
-            }
-        }
-
-        async function saveQrisifySettings() {
-            const apiKey = document.getElementById('qrisifyApiKeyInput').value.trim();
-            const enabled = document.getElementById('qrisifyToggle').checked;
-            const resultBox = document.getElementById('qrisifySettingsResult');
-
-            if (!apiKey) {
-                alert('Masukkan API Key QRIS-ify terlebih dahulu');
-                return;
-            }
-
-            resultBox.style.display = 'block';
-            resultBox.style.background = '#eff6ff';
-            resultBox.style.border = '1px solid #bfdbfe';
-            resultBox.style.color = '#1e40af';
-            resultBox.style.padding = '10px 12px';
-            resultBox.style.borderRadius = '8px';
-            resultBox.innerText = 'Menyimpan API Key...';
-
-            try {
-                const res = await fetch(qrisifySettingsSaveUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ api_key: apiKey, enabled })
-                });
-                const data = await res.json();
-                if (data.success) {
-                    resultBox.style.background = '#ecfdf5';
-                    resultBox.style.border = '1px solid #10b981';
-                    resultBox.style.color = '#065f46';
-                    resultBox.innerHTML = iconText('check-circle', data.message);
-                    updateQrisifyBadge(enabled);
-                } else {
-                    resultBox.style.background = '#fef2f2';
-                    resultBox.style.border = '1px solid #f87171';
-                    resultBox.style.color = '#991b1b';
-                    resultBox.innerHTML = iconText('x-circle', 'Gagal menyimpan: ' + data.message);
-                }
-            } catch (e) {
-                resultBox.innerText = 'Error: ' + e.message;
-            }
-        }
-
-        async function toggleQrisify(checkbox) {
-            const enabled = checkbox.checked;
-            updateQrisifyBadge(enabled);
-            try {
-                await fetch(qrisifySettingsSaveUrl, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ enabled })
-                });
-            } catch (e) {
-                console.error(e);
-            }
-        }
-
-        function toggleApiKeyVisibility() {
-            const input = document.getElementById('qrisifyApiKeyInput');
-            input.type = (input.type === 'password') ? 'text' : 'password';
         }
 
         function toggleSecretVisibility() {
@@ -471,7 +565,7 @@
         }
 
         async function regenerateSecretKey() {
-            if (!confirm('Apakah Anda yakin ingin membuat Webhook Secret acak baru? Anda harus memperbarui konfigurasi di bot / aplikasi forwarder Anda.')) return;
+            if (!confirm('Apakah Anda yakin ingin membuat Webhook Secret acak baru?')) return;
 
             try {
                 const res = await fetch(webhookSecretRegenerateUrl, { method: 'POST' });
@@ -491,7 +585,7 @@
             const resultBox = document.getElementById('webhookTestResult');
 
             if (!invoice) {
-                alert('Masukkan nomor invoice terlebih dahulu (misal: INV-20260925-...)');
+                alert('Masukkan nomor invoice terlebih dahulu (misal: INV-20261221-...)');
                 return;
             }
 
@@ -537,7 +631,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             loadQrisSettings();
             loadWebhookConfig();
-            loadQrisifySettings();
+            loadMidtransSettings();
         });
     </script>
 @endpush

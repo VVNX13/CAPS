@@ -41,30 +41,68 @@
                 <div class="qris-header">
                     <div class="qris-brand-logo">
                         <span style="font-size: 1.3rem; font-weight: 900; color: var(--danger-text); letter-spacing: 1px;">QRIS</span>
-                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">QR Code Standar Pembayaran Nasional</span>
+                        <span style="font-size: 0.75rem; color: var(--text-muted); font-weight: 600;">
+                            @if (!empty($qrisData['is_midtrans']))
+                                Midtrans QRIS {{ !empty($qrisData['is_sandbox']) ? '(Sandbox Simulator)' : '(Dinamis)' }}
+                            @else
+                                QR Code Standar Pembayaran Nasional
+                            @endif
+                        </span>
                     </div>
                     <div class="qris-timer" id="qrisTimerBadge"><x-icon name="clock" /> Sisa Waktu: <strong id="countdown" data-remaining-seconds="{{ $remainingSeconds }}">{{ $countdownInitial }}</strong></div>
                 </div>
 
                 <div class="qris-qr-wrapper">
-                    <img id="qrisQrImg" src="{{ $qrisData['image_url'] }}" alt="QRIS Dinamis" class="qris-qr-image">
+                    <img id="qrisQrImg" src="{{ $qrisData['image_url'] }}" alt="QRIS Midtrans Dinamis" class="qris-qr-image">
                     <div class="qris-scan-instruction">
-                        Arahkan kamera e-Wallet / Mobile Banking Anda ke QR Code di atas
+                        @if (!empty($qrisData['is_sandbox']))
+                            Scan QR Code di atas atau gunakan <strong>Midtrans QRIS Simulator</strong> untuk simulasi pembayaran
+                        @else
+                            Arahkan kamera e-Wallet / Mobile Banking Anda ke QR Code di atas
+                        @endif
                     </div>
                 </div>
 
                 <div class="qris-amount-box">
-                    <div style="font-size: 0.8rem; color: var(--text-muted);">Total Nominal Tagihan (via QRIS-ify):</div>
+                    <div style="font-size: 0.8rem; color: var(--text-muted);">
+                        Total Nominal Tagihan{{ !empty($qrisData['is_midtrans']) ? ' (via Midtrans QRIS)' : '' }}:
+                    </div>
                     <div class="qris-amount-val">{{ rupiah($qrisData['amount']) }}</div>
                     @if ((float) $qrisData['amount'] != (float) $sale->total_amount)
                         <div style="font-size: 0.75rem; color: var(--text-faint); margin-top: 2px;">
-                            Harga belanja {{ rupiah($sale->total_amount) }} + kode unik {{ rupiah((float) $qrisData['amount'] - (float) $sale->total_amount, false) }}
+                            Harga belanja {{ rupiah($sale->total_amount) }} + biaya/kode unik {{ rupiah((float) $qrisData['amount'] - (float) $sale->total_amount, false) }}
                         </div>
                     @endif
                     <div style="font-size: 0.75rem; color: var(--success-text); font-weight: 700; margin-top: 2px;">
-                        <x-icon name="sparkles" /> QRIS-ify: Nominal pas otomatis terisi saat di-scan
+                        <x-icon name="sparkles" /> Nominal pas otomatis terisi &amp; terverifikasi otomatis
                     </div>
                 </div>
+
+                @if (!empty($qrisData['is_sandbox']) && !empty($qrisData['qr_code_url']))
+                    <!-- Midtrans Sandbox Simulator Helper -->
+                    <div style="margin: 14px 0; padding: 14px; background: var(--tint-info); border: 1px solid var(--tint-info-border); border-radius: 12px; text-align: left;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-bottom:8px;">
+                            <strong style="font-size:0.82rem; color:var(--info-text);" class="with-icon">
+                                <x-icon name="flask" /> Bayar via Midtrans QRIS Simulator (Sandbox)
+                            </strong>
+                            <span class="brand-badge" style="background:#dbeafe; color:#1d4ed8; font-size:0.68rem;">SANDBOX MODE</span>
+                        </div>
+                        <div style="font-size:0.75rem; color:var(--text-muted); line-height:1.5; margin-bottom:10px;">
+                            1. Klik <strong>Salin URL QR</strong> di bawah.<br>
+                            2. Buka <strong>Midtrans QRIS Simulator</strong>, tempel URL di kolom <em>QR Code Image Url</em>, lalu klik <strong>Scan QR &rarr; Pay</strong>.<br>
+                            3. Status struk ini otomatis berubah menjadi <strong>LUNAS</strong> dalam beberapa detik.
+                        </div>
+                        <div style="display:flex; gap:6px; margin-bottom:10px;">
+                            <input type="text" id="midtransQrCodeUrl" value="{{ $qrisData['qr_code_url'] }}" readonly class="form-control" style="font-family:monospace; font-size:0.74rem; background:var(--card-bg); padding:6px 10px;">
+                            <button type="button" id="btnCopyQrUrl" class="btn btn-outline btn-sm" onclick="copyMidtransQrUrl()" style="white-space:nowrap; font-size:0.75rem;">
+                                <x-icon name="copy" /> Salin URL QR
+                            </button>
+                        </div>
+                        <a href="{{ $qrisData['simulator_url'] }}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="width:100%; justify-content:center; font-size:0.8rem;">
+                            <x-icon name="external-link" /> Buka Midtrans QRIS Simulator
+                        </a>
+                    </div>
+                @endif
 
                 <!-- Supported e-Wallet Icons -->
                 <div class="qris-wallets">
@@ -81,10 +119,14 @@
                 <div class="qris-status-bar" id="liveStatusText" style="display:flex; flex-direction:column; gap:8px; align-items:center;">
                     <div style="display:flex; align-items:center; gap:8px;">
                         <span class="pulse-dot"></span>
-                        <span>Menunggu verifikasi pembayaran kasir...</span>
+                        <span>{{ !empty($qrisData['is_midtrans']) ? 'Menunggu pembayaran Midtrans QRIS...' : 'Menunggu verifikasi pembayaran kasir...' }}</span>
                     </div>
-                    <div style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; max-width:320px; line-height:1.4;">
-                        Setelah Anda selesai membayar di aplikasi e-wallet, kasir akan memverifikasi mutasi dan status struk ini akan <strong>otomatis berubah menjadi LUNAS</strong>.
+                    <div style="font-size:0.75rem; color:var(--text-muted); font-weight:normal; max-width:340px; line-height:1.4;">
+                        @if (!empty($qrisData['is_midtrans']))
+                            Setelah Anda menyelesaikan pembayaran QRIS, sistem akan memverifikasi langsung ke Midtrans dan status struk ini <strong>otomatis berubah menjadi LUNAS</strong>.
+                        @else
+                            Setelah Anda selesai membayar di aplikasi e-wallet, kasir akan memverifikasi mutasi dan status struk ini akan <strong>otomatis berubah menjadi LUNAS</strong>.
+                        @endif
                     </div>
                     <div style="display:flex; gap:8px; margin-top:4px;">
                         <button type="button" class="btn btn-outline btn-sm" onclick="checkPaymentStatusNow()" style="font-size:0.75rem; padding:4px 10px;">
@@ -350,6 +392,31 @@
             }
         })();
 
+        function copyMidtransQrUrl() {
+            const input = document.getElementById('midtransQrCodeUrl');
+            const btn = document.getElementById('btnCopyQrUrl');
+            if (!input) return;
+
+            const markCopied = () => {
+                if (!btn) return;
+                const prev = btn.innerHTML;
+                btn.innerHTML = icon('check-circle') + ' Tersalin!';
+                setTimeout(() => { btn.innerHTML = prev; }, 2000);
+            };
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(input.value).then(markCopied).catch(() => {
+                    input.select();
+                    document.execCommand('copy');
+                    markCopied();
+                });
+            } else {
+                input.select();
+                document.execCommand('copy');
+                markCopied();
+            }
+        }
+
         if (currentPaymentStatus === 'unpaid' && !@js($sale->isCanceled())) {
             const pollTimer = setInterval(async () => {
                 try {
@@ -386,9 +453,9 @@
                 } catch (error) {
                     console.error('Gagal memeriksa status pembayaran:', error);
                 }
-            }, 3500);
+            }, 4000);
 
-            async function checkPaymentStatusNow() {
+            window.checkPaymentStatusNow = async function checkPaymentStatusNow() {
                 try {
                     const res = await fetch(statusUrl);
                     const data = await res.json();
@@ -396,12 +463,13 @@
                         currentPaymentStatus = 'paid';
                         location.reload();
                     } else {
-                        alert('Status saat ini masih MENUNGGU VERIFIKASI. Kasir sedang memeriksa mutasi pembayaran Anda.');
+                        const midStatus = data?.data?.midtrans_status ? ` (Midtrans: ${data.data.midtrans_status})` : '';
+                        alert('Status saat ini masih MENUNGGU PEMBAYARAN' + midStatus + '. Jika Anda sudah membayar di Midtrans Simulator, tunggu beberapa detik lalu coba lagi.');
                     }
                 } catch (e) {
                     alert('Gagal memeriksa status: ' + e.message);
                 }
-            }
+            };
 
             // 15-minute Countdown Timer
             const timerEl = document.getElementById('countdown');

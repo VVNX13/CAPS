@@ -9,7 +9,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\QrisifyService;
+use App\Services\MidtransService;
 use App\Services\QrisPaymentSyncService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
@@ -25,6 +25,14 @@ use Tests\TestCase;
 class QrisPaymentSyncTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        MidtransService::setServerKey('SB-Mid-server-test-key');
+        MidtransService::setEnabled(true);
+    }
 
     /**
      * @param  array<string, mixed>|null  $response
@@ -172,11 +180,11 @@ class QrisPaymentSyncTest extends TestCase
 
     public function test_nothing_is_synced_when_the_gateway_is_switched_off(): void
     {
-        Setting::put('qrisify_enabled', '0');
+        Setting::put('midtrans_enabled', '0');
 
         $sale = $this->unpaidQrisSale();
 
-        $this->assertSame(0, $this->sync(['status' => 'SUCCESS'])['checked']);
+        $this->assertSame(0, $this->sync(['transaction_status' => 'settlement'])['checked']);
         $this->assertSame('unpaid', $sale->fresh()->payment_status);
     }
 
@@ -184,19 +192,21 @@ class QrisPaymentSyncTest extends TestCase
     {
         $sale = $this->unpaidQrisSale(['payment_status' => 'paid']);
 
-        $this->assertSame(0, $this->sync(['status' => 'SUCCESS'])['checked']);
+        $this->assertSame(0, $this->sync(['transaction_status' => 'settlement'])['checked']);
         $this->assertSame('paid', $sale->fresh()->payment_status);
     }
 
     public function test_the_paid_flag_detection_is_shared(): void
     {
-        $this->assertTrue(QrisifyService::isPaid(['paid_at' => '2026-01-01 10:00:00']));
-        $this->assertTrue(QrisifyService::isPaid(['status' => 'success']));
-        $this->assertTrue(QrisifyService::isPaid(['status' => 'PAID']));
-        $this->assertTrue(QrisifyService::isPaid(['status' => 'SETTLED']));
-        $this->assertFalse(QrisifyService::isPaid(['status' => 'PENDING']));
-        $this->assertFalse(QrisifyService::isPaid(null));
-        $this->assertFalse(QrisifyService::isPaid([]));
+        $this->assertTrue(MidtransService::isPaid(['transaction_status' => 'settlement']));
+        $this->assertTrue(MidtransService::isPaid(['transaction_status' => 'capture', 'fraud_status' => 'accept']));
+        $this->assertFalse(MidtransService::isPaid(['transaction_status' => 'capture', 'fraud_status' => 'deny']));
+        $this->assertFalse(MidtransService::isPaid(['transaction_status' => 'pending']));
+        $this->assertFalse(MidtransService::isPaid(['transaction_status' => 'expire']));
+        $this->assertTrue(MidtransService::isPaid(['paid_at' => '2026-01-01 10:00:00']));
+        $this->assertTrue(MidtransService::isPaid(['status' => 'SUCCESS']));
+        $this->assertFalse(MidtransService::isPaid(null));
+        $this->assertFalse(MidtransService::isPaid([]));
     }
 
     public function test_the_loop_requeues_itself_after_a_run(): void
