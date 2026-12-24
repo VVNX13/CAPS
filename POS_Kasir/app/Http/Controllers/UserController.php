@@ -43,7 +43,11 @@ class UserController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return ApiResponse::error('Invalid input', $validator->errors()->toArray(), 422);
+            return ApiResponse::error(
+                $validator->errors()->first() ?: 'Input tidak valid',
+                422,
+                $validator->errors()->toArray()
+            );
         }
 
         $data = $validator->validated();
@@ -70,7 +74,11 @@ class UserController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return ApiResponse::error('Invalid input', $validator->errors()->toArray(), 422);
+            return ApiResponse::error(
+                $validator->errors()->first() ?: 'Input tidak valid',
+                422,
+                $validator->errors()->toArray()
+            );
         }
 
         $data = $validator->validated();
@@ -91,6 +99,15 @@ class UserController extends Controller
     public function destroy(Request $request, $id): JsonResponse
     {
         $user = User::findOrFail($id);
+
+        if ((int) $request->user()?->id === (int) $user->id) {
+            return ApiResponse::error('Tidak dapat menghapus akun yang sedang digunakan untuk login.', 422);
+        }
+
+        if ($user->role === 'admin' && User::where('role', 'admin')->count() <= 1) {
+            return ApiResponse::error('Tidak dapat menghapus akun Admin terakhir.', 422);
+        }
+
         $user->delete();
         return ApiResponse::success(null, 'User deleted');
     }
