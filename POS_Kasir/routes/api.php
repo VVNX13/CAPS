@@ -13,6 +13,7 @@ use App\Http\Controllers\QrisController;
 use App\Http\Controllers\QrisifyController;
 use App\Http\Controllers\ReceivableController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\WebhookController;
 use Illuminate\Support\Facades\Route;
 
@@ -83,8 +84,13 @@ Route::middleware('web')->group(function () {
         Route::get('/owner/reports/export-excel', [ReportController::class, 'exportExcel'])->name('owner.reports.excel');
         Route::get('/owner/reports/export-pdf', [ReportController::class, 'exportPdf'])->name('owner.reports.pdf');
 
-        /* Admin only: dynamic QRIS, gateway credentials, webhook secret */
+        /* Admin only: kas shift, dynamic QRIS, gateway credentials, webhook secret */
         Route::middleware('admin')->group(function () {
+            Route::get('/owner/shift/current', [ShiftController::class, 'current'])->name('owner.shift.current');
+            Route::get('/owner/shift/history', [ShiftController::class, 'history'])->name('owner.shift.history');
+            Route::post('/owner/shift/open', [ShiftController::class, 'open'])->name('owner.shift.open');
+            Route::post('/owner/shift/close', [ShiftController::class, 'close'])->name('owner.shift.close');
+
             Route::get('/owner/qris/settings', [QrisController::class, 'getSettings'])->name('owner.qris.get');
             Route::post('/owner/qris/settings', [QrisController::class, 'saveSettings'])->name('owner.qris.save');
             Route::post('/owner/qris/test', [QrisController::class, 'testGenerate'])->name('owner.qris.test');

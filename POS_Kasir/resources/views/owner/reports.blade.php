@@ -436,9 +436,27 @@
         const showCategoryColumn = @js($isAdmin);
         const columnCount = showCategoryColumn ? 9 : 8;
 
+        function formatLocalDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, '0');
+            const d = String(date.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '').replace(/[&<>"']/g, (c) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;',
+            })[c]);
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
-            const today = new Date().toISOString().slice(0, 10);
-            const firstDay = new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString().slice(0, 10);
+            const now = new Date();
+            const today = formatLocalDate(now);
+            const firstDay = formatLocalDate(new Date(now.getFullYear(), now.getMonth(), 1));
             document.getElementById('startDate').value = firstDay;
             document.getElementById('endDate').value   = today;
             loadReport();
@@ -476,14 +494,15 @@
                     ? top_products.map((p, i) => `
                         <tr>
                             <td style="color:var(--text-faint);font-size:0.78rem;">${i + 1}</td>
-                            <td style="font-weight:700;">${p.product}</td>
+                            <td style="font-weight:700;">${escapeHtml(p.product)}</td>
                             <td style="text-align:right;font-weight:600;">${formatRupiah(p.revenue)}</td>
                             <td style="text-align:center;">${p.qty}</td>
                             <td>
-                                <div class="rpt-bar-wrap">
-                                    <div class="rpt-bar-track"><div class="rpt-bar-fill" style="width:${p.cumulative_perc}%;"></div></div>
+                                <div class="rpt-bar-wrap" title="Kontribusi: ${p.contribution_perc ?? 0}%">
+                                    <div class="rpt-bar-track"><div class="rpt-bar-fill" style="width:${Math.min(100, Number(p.cumulative_perc) || 0)}%;"></div></div>
                                     <span class="rpt-bar-pct">${p.cumulative_perc}%</span>
                                 </div>
+                                ${p.contribution_perc !== undefined ? `<div style="font-size:0.68rem;color:var(--text-muted);margin-top:2px;">Kontribusi ${p.contribution_perc}%</div>` : ''}
                             </td>
                         </tr>`).join('')
                     : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-faint);font-size:0.82rem;">Tidak ada data</td></tr>`;
@@ -493,7 +512,7 @@
                     ? low_products.map((p, i) => `
                         <tr>
                             <td style="color:var(--text-faint);font-size:0.78rem;">${i + 1}</td>
-                            <td style="font-weight:600;">${p.product}</td>
+                            <td style="font-weight:600;">${escapeHtml(p.product)}</td>
                             <td style="text-align:right;">${formatRupiah(p.revenue)}</td>
                             <td style="text-align:center;">${p.qty}</td>
                         </tr>`).join('')

@@ -597,6 +597,7 @@ async function markSalePaid(saleId, successMessage, cashReceived = null) {
     if (result.success) {
       showToast(successMessage || 'Status pembayaran berhasil diubah ke LUNAS');
       loadDashboardData();
+      if (typeof window.loadShiftStatus === 'function') window.loadShiftStatus();
       return true;
     }
     alert('Error: ' + result.message);
@@ -810,6 +811,7 @@ async function submitVoidOrder(e) {
       closeVoidModal();
       showToast(escapeHtml(result.message));
       loadDashboardData();
+      if (typeof window.loadShiftStatus === 'function') window.loadShiftStatus();
       return;
     }
     alert('Gagal membatalkan: ' + result.message);

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Sale extends Model
@@ -25,6 +26,8 @@ class Sale extends Model
         'qris_amount_total',
         'payment_method',
         'payment_status',
+        'paid_at',
+        'cash_shift_id',
         'cash_received',
         'cash_change',
         'qris_payload',
@@ -45,6 +48,7 @@ class Sale extends Model
             'qris_amount_total' => 'decimal:2',
             'cash_received' => 'decimal:2',
             'cash_change' => 'decimal:2',
+            'paid_at' => 'datetime',
             'canceled_at' => 'datetime',
         ];
     }
@@ -52,6 +56,11 @@ class Sale extends Model
     public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);
+    }
+
+    public function cashShift(): BelongsTo
+    {
+        return $this->belongsTo(CashShift::class, 'cash_shift_id');
     }
 
     public function isPaid(): bool

@@ -583,6 +583,8 @@
                 </div>
             </div>
 
+            @include('owner.partials.cash-shift', ['showHistoryLink' => true])
+
             {{-- ── STATISTIK HARIAN OPERASIONAL ── --}}
             <div id="adminDailyStats" style="display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-bottom:16px;">
                 <div class="kpi-card" style="border-left:3px solid var(--primary);">
@@ -786,6 +788,7 @@
 @push('scripts')
 @if ($user->isAdmin())
     <script src="{{ asset_versioned('assets/js/owner.js') }}"></script>
+    <script src="{{ asset_versioned('assets/js/cash-shift.js') }}"></script>
     <script>
         const pushConfigUrl = @js(route('owner.push.show'));
         const adminDailyUrl = @js(route('owner.reports.daily'));
@@ -795,7 +798,12 @@
             initOwnerPolling(@js($ownerTypes), @js($startWorkingLabel));
             initPwaControls();
             loadAdminDailyStats();
-            setInterval(() => { if (document.visibilityState === 'visible') loadAdminDailyStats(); }, 60000);
+            setInterval(() => {
+                if (document.visibilityState === 'visible') {
+                    loadAdminDailyStats();
+                    if (typeof window.loadShiftStatus === 'function') window.loadShiftStatus();
+                }
+            }, 60000);
         });
 
         const fmtRp = n => new Intl.NumberFormat('id-ID', { style:'currency', currency:'IDR', minimumFractionDigits:0 }).format(n);

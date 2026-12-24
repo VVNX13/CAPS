@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CashShift;
 use App\Support\ApiResponse;
 use App\Support\PhoneNumber;
 use Carbon\Carbon;
@@ -187,7 +188,8 @@ class ReceivableController extends Controller
      */
     public function markPaid(Request $request, int $saleId): JsonResponse
     {
-        $ownerTypes = $request->user()->ownerTypes();
+        $user = $request->user();
+        $ownerTypes = $user->ownerTypes();
 
         $visible = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
@@ -200,19 +202,50 @@ class ReceivableController extends Controller
             return ApiResponse::error('Transaksi tidak ditemukan dalam cakupan Anda', 404);
         }
 
-        $sale = DB::table('sales')->where('id', $saleId)->first();
+        $result = DB::transaction(function () use ($saleId, $user): array {
+            $activeShift = null;
+            if ($user->isAdmin()) {
+                $activeShift = CashShift::where('user_id', $user->id)
+                    ->where('status', 'open')
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
+            }
 
-        if ($sale === null) {
-            return ApiResponse::error('Transaksi tidak ditemukan', 404);
+            $sale = DB::table('sales')->where('id', $saleId)->lockForUpdate()->first();
+
+            if ($sale === null) {
+                return ['error' => 'Transaksi tidak ditemukan', 'status' => 404];
+            }
+
+            if ($sale->order_status === 'canceled') {
+                return ['error' => 'Pesanan ini sudah dibatalkan', 'status' => 422];
+            }
+
+            $update = [
+                'payment_status' => 'paid',
+                'paid_at' => $sale->paid_at ?: now(),
+                'updated_at' => now(),
+            ];
+
+            if ($sale->payment_method === 'cash' && empty($sale->cash_shift_id) && $activeShift) {
+                $update['cash_shift_id'] = $activeShift->id;
+            }
+
+            DB::table('sales')->where('id', $saleId)->update($update);
+
+            if ($sale->payment_method === 'cash' && $activeShift && isset($update['cash_shift_id'])) {
+                $activeShift->syncCashSales();
+            }
+
+            return ['invoice_number' => $sale->invoice_number];
+        });
+
+        if (isset($result['error'])) {
+            return ApiResponse::error($result['error'], $result['status']);
         }
 
-        if ($sale->order_status === 'canceled') {
-            return ApiResponse::error('Pesanan ini sudah dibatalkan', 422);
-        }
-
-        DB::table('sales')->where('id', $saleId)->update(['payment_status' => 'paid']);
-
-        return ApiResponse::success(null, "Pembayaran {$sale->invoice_number} ditandai lunas");
+        return ApiResponse::success(null, "Pembayaran {$result['invoice_number']} ditandai lunas");
     }
 
     private function ageLabel(int $minutes): string

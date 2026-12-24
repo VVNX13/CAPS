@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Support\ApiResponse;
 use Illuminate\Contracts\View\View;
@@ -151,44 +152,121 @@ class OwnerDashboardController extends Controller
         ]);
 
         $saleId = (int) $data['sale_id'];
+        $user = $request->user();
 
         $visible = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
             ->where('si.sale_id', $saleId)
-            ->whereIn('c.owner_type', $request->user()->ownerTypes())
+            ->whereIn('c.owner_type', $user->ownerTypes())
             ->exists();
 
         if (! $visible) {
             return ApiResponse::error('Transaksi tidak ditemukan dalam cakupan Anda', 404);
         }
 
-        $sale = DB::table('sales')->where('id', $saleId)->first(['payment_method', 'total_amount', 'order_status']);
-
-        if ($sale->order_status === 'canceled') {
-            return ApiResponse::error('Pesanan ini sudah dibatalkan, pembayaran tidak bisa diubah', 422);
-        }
-
-        $update = [
-            'payment_status' => $data['payment_status'],
-            'cash_received' => null,
-            'cash_change' => null,
-        ];
-
-        // Kembalian dihitung ulang di server supaya angka di struk tidak bisa dimanipulasi.
-        if ($data['payment_status'] === 'paid' && $sale->payment_method === 'cash' && isset($data['cash_received'])) {
-            $received = round((float) $data['cash_received'], 2);
-            $total = (float) $sale->total_amount;
-
-            if ($received < $total) {
-                return ApiResponse::error('Uang yang diterima kurang dari total tagihan', 422);
+        $result = DB::transaction(function () use ($saleId, $data, $user): array {
+            // Kunci shift aktif lebih dulu (urutan lock konsisten dengan ShiftController::close).
+            $activeShift = null;
+            if ($user->isAdmin()) {
+                $activeShift = CashShift::where('user_id', $user->id)
+                    ->where('status', 'open')
+                    ->latest('id')
+                    ->lockForUpdate()
+                    ->first();
             }
 
-            $update['cash_received'] = $received;
-            $update['cash_change'] = round($received - $total, 2);
-        }
+            $sale = DB::table('sales')
+                ->where('id', $saleId)
+                ->lockForUpdate()
+                ->first([
+                    'payment_method',
+                    'payment_status',
+                    'total_amount',
+                    'order_status',
+                    'paid_at',
+                    'cash_shift_id',
+                    'cash_received',
+                    'cash_change',
+                ]);
 
-        DB::table('sales')->where('id', $saleId)->update($update);
+            if (! $sale) {
+                return ['error' => 'Transaksi tidak ditemukan', 'status' => 404];
+            }
+
+            if ($sale->order_status === 'canceled') {
+                return ['error' => 'Pesanan ini sudah dibatalkan, pembayaran tidak bisa diubah', 'status' => 422];
+            }
+
+            $previousShiftId = $sale->cash_shift_id ? (int) $sale->cash_shift_id : null;
+
+            if ($previousShiftId !== null && $data['payment_status'] === 'unpaid') {
+                $previousShift = CashShift::where('id', $previousShiftId)->first(['status']);
+                if ($previousShift && $previousShift->isClosed()) {
+                    return [
+                        'error' => 'Transaksi ini sudah masuk ke rekap shift yang ditutup dan tidak bisa dikembalikan ke belum bayar.',
+                        'status' => 422,
+                    ];
+                }
+            }
+
+            $update = [
+                'payment_status' => $data['payment_status'],
+                'cash_received' => null,
+                'cash_change' => null,
+                'paid_at' => null,
+                'cash_shift_id' => null,
+                'updated_at' => now(),
+            ];
+
+            if ($data['payment_status'] === 'paid') {
+                $update['paid_at'] = $sale->paid_at ?: now();
+
+                if ($sale->payment_method === 'cash') {
+                    // Jangan memindahkan transaksi yang sudah tercatat di shift sebelumnya.
+                    $update['cash_shift_id'] = $previousShiftId ?? $activeShift?->id;
+
+                    // Kembalian dihitung ulang di server supaya angka di struk tidak bisa dimanipulasi.
+                    if (isset($data['cash_received'])) {
+                        $received = round((float) $data['cash_received'], 2);
+                        $total = (float) $sale->total_amount;
+
+                        if ($received < $total) {
+                            return ['error' => 'Uang yang diterima kurang dari total tagihan', 'status' => 422];
+                        }
+
+                        $update['cash_received'] = $received;
+                        $update['cash_change'] = round($received - $total, 2);
+                    } elseif ($sale->payment_status === 'paid') {
+                        // Idempotent: konfirmasi ulang tanpa cash_received tidak menghapus data lama.
+                        $update['cash_received'] = $sale->cash_received;
+                        $update['cash_change'] = $sale->cash_change;
+                    }
+                }
+            }
+
+            DB::table('sales')->where('id', $saleId)->update($update);
+
+            $affectedShiftIds = collect([$previousShiftId, $update['cash_shift_id']])
+                ->filter()
+                ->unique();
+
+            foreach ($affectedShiftIds as $shiftId) {
+                $shift = ($activeShift && (int) $activeShift->id === (int) $shiftId)
+                    ? $activeShift
+                    : CashShift::where('id', $shiftId)->first();
+
+                if ($shift && $shift->isOpen()) {
+                    $shift->syncCashSales();
+                }
+            }
+
+            return ['ok' => true];
+        });
+
+        if (isset($result['error'])) {
+            return ApiResponse::error($result['error'], $result['status']);
+        }
 
         return ApiResponse::success(
             null,
@@ -265,12 +343,21 @@ class OwnerDashboardController extends Controller
                 'invoice_number' => $sale->invoice_number,
                 'was_paid' => $sale->payment_status === 'paid',
                 'restocked_items' => (int) $items->sum('quantity'),
+                'cash_shift_id' => $sale->cash_shift_id ? (int) $sale->cash_shift_id : null,
             ];
         });
 
         if ($result === null) {
             return ApiResponse::error('Pesanan ini sudah dibatalkan sebelumnya', 422);
         }
+
+        if (! empty($result['cash_shift_id'])) {
+            CashShift::where('id', $result['cash_shift_id'])
+                ->where('status', 'open')
+                ->first()
+                ?->syncCashSales();
+        }
+        unset($result['cash_shift_id']);
 
         $message = "Pesanan {$result['invoice_number']} dibatalkan, {$result['restocked_items']} porsi dikembalikan ke stok";
 

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 
 class User extends Authenticatable
@@ -116,5 +117,15 @@ class User extends Authenticatable
             'owner_makanan' => 'Mulai Masak',
             default         => 'Mulai Proses',
         };
+    }
+
+    public function cashShifts(): HasMany
+    {
+        return $this->hasMany(CashShift::class);
+    }
+
+    public function activeCashShift(): ?CashShift
+    {
+        return $this->cashShifts()->where('status', 'open')->latest('id')->first();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\User;
 use App\Support\ApiResponse;
+use Carbon\Carbon;
 use Dompdf\Dompdf;
 use Dompdf\Options;
 use Illuminate\Contracts\View\View;
@@ -196,55 +197,99 @@ class ReportController extends Controller
 
 
     /**
-     * Pareto analysis – top 80% revenue products and low‑selling items.
+     * Pareto analysis – top 80% net revenue products and low‑selling items (including zero-sold).
      */
     public function paretoData(Request $request): JsonResponse
     {
         $user = $request->user();
+        $ownerTypes = $user->ownerTypes();
         [$startDate, $endDate] = $this->resolvePeriod($request);
 
-        $base = DB::table('sale_items')
-            ->join('sales', 'sale_items.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
-            ->where('sales.payment_status', 'paid')
-            ->whereBetween('sales.created_at', [$startDate, $endDate]);
+        $netExpr = $this->netRevenueExpression();
 
-        if (!$user->isAdmin()) {
-            $base->where('products.owner_type', $user->ownerType);
-        }
-
-        $agg = $base->select(
-                'products.id',
-                'products.name as product',
-                'products.owner_type',
-                DB::raw('SUM(sale_items.subtotal) as revenue'),
-                DB::raw('SUM(sale_items.quantity) as qty')
-            )
-            ->groupBy('products.id', 'products.name', 'products.owner_type')
+        $soldRows = DB::table('sale_items as si')
+            ->join('sales as s', 'si.sale_id', '=', 's.id')
+            ->join('products as p', 'si.product_id', '=', 'p.id')
+            ->join('categories as c', 'p.category_id', '=', 'c.id')
+            ->whereIn('c.owner_type', $ownerTypes)
+            ->where('s.payment_status', 'paid')
+            ->where('s.order_status', '!=', 'canceled')
+            ->whereBetween(DB::raw('DATE(si.created_at)'), [$startDate, $endDate])
+            ->select([
+                'p.id as product_id',
+                'p.name as product',
+                'c.owner_type',
+            ])
+            ->selectRaw("COALESCE(SUM({$netExpr}), 0) as revenue")
+            ->selectRaw('COALESCE(SUM(si.quantity), 0) as qty')
+            ->groupBy('p.id', 'p.name', 'c.owner_type')
             ->orderByDesc('revenue')
-            ->get();
-
-        $totalRevenue = $agg->sum('revenue');
-        $cumulative = 0;
-        $top = [];
-        foreach ($agg as $item) {
-            $cumulative += $item->revenue;
-            $perc = $totalRevenue ? ($cumulative / $totalRevenue) * 100 : 0;
-            $top[] = (object)[
+            ->orderByDesc('qty')
+            ->orderBy('p.id')
+            ->get()
+            ->map(fn ($item) => (object) [
+                'product_id' => (int) $item->product_id,
                 'product' => $item->product,
+                'owner_type' => $item->owner_type,
+                'revenue' => round((float) $item->revenue, 2),
+                'qty' => (int) $item->qty,
+            ]);
+
+        $totalRevenue = round((float) $soldRows->sum('revenue'), 2);
+        $cumulative = 0.0;
+        $top = [];
+
+        foreach ($soldRows as $item) {
+            $cumulative += $item->revenue;
+            $contributionPerc = $totalRevenue > 0 ? round(($item->revenue / $totalRevenue) * 100, 2) : 0.0;
+            $cumulativePerc = $totalRevenue > 0 ? round(($cumulative / $totalRevenue) * 100, 2) : 0.0;
+
+            $top[] = [
+                'product_id' => $item->product_id,
+                'product' => $item->product,
+                'owner_type' => $item->owner_type,
                 'revenue' => $item->revenue,
                 'qty' => $item->qty,
-                'cumulative_perc' => round($perc, 2),
+                'contribution_perc' => $contributionPerc,
+                'cumulative_perc' => $cumulativePerc,
             ];
-            if ($perc >= 80) {
+
+            if ($cumulativePerc >= 80) {
                 break;
             }
         }
 
-        // Low selling products – smallest qty, limit 5
-        $low = $agg->sortBy('qty')->take(5)->values();
+        // Low selling products: gabungkan seluruh katalog dalam cakupan kategori owner
+        // agar produk yang belum pernah terjual (qty = 0) ikut teridentifikasi.
+        $soldById = $soldRows->keyBy('product_id');
+
+        $low = DB::table('products as p')
+            ->join('categories as c', 'p.category_id', '=', 'c.id')
+            ->whereIn('c.owner_type', $ownerTypes)
+            ->select('p.id as product_id', 'p.name as product', 'c.owner_type')
+            ->get()
+            ->map(function ($product) use ($soldById) {
+                $sold = $soldById->get((int) $product->product_id);
+
+                return [
+                    'product_id' => (int) $product->product_id,
+                    'product' => $product->product,
+                    'owner_type' => $product->owner_type,
+                    'revenue' => $sold ? $sold->revenue : 0.0,
+                    'qty' => $sold ? $sold->qty : 0,
+                ];
+            })
+            ->sortBy([
+                ['qty', 'asc'],
+                ['revenue', 'asc'],
+                ['product', 'asc'],
+            ])
+            ->take(5)
+            ->values();
 
         return ApiResponse::success([
+            'start_date' => $startDate,
+            'end_date' => $endDate,
             'total_revenue' => $totalRevenue,
             'top_products' => $top,
             'low_products' => $low,
@@ -338,50 +383,70 @@ class ReportController extends Controller
 
 
     /**
-     * Return sales trend data for charts (daily or weekly).
+     * Return sales trend data for charts (daily or weekly) using proportional net item revenue.
      */
     public function trendData(Request $request): JsonResponse
     {
         $user = $request->user();
+        $ownerTypes = $user->ownerTypes();
         [$startDate, $endDate] = $this->resolvePeriod($request);
-        $period = $request->query('period', 'daily'); // daily or weekly
+        $period = $request->query('period', 'daily') === 'weekly' ? 'weekly' : 'daily';
 
-        $base = DB::table('sales')
-            ->join('sale_items', 'sales.id', '=', 'sale_items.sale_id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
-            ->where('sales.payment_status', 'paid')
-            ->whereBetween('sales.created_at', [$startDate, $endDate]);
+        $netExpr = $this->netRevenueExpression();
 
-        if (!$user->isAdmin()) {
-            $base->where('products.owner_type', $user->ownerType);
-        }
+        $base = DB::table('sale_items as si')
+            ->join('sales as s', 'si.sale_id', '=', 's.id')
+            ->join('products as p', 'si.product_id', '=', 'p.id')
+            ->join('categories as c', 'p.category_id', '=', 'c.id')
+            ->whereIn('c.owner_type', $ownerTypes)
+            ->where('s.payment_status', 'paid')
+            ->where('s.order_status', '!=', 'canceled')
+            ->whereBetween(DB::raw('DATE(si.created_at)'), [$startDate, $endDate]);
 
-        // Daily totals
-        if ($period === 'daily') {
-            $totals = $base->clone()
-                ->select(DB::raw('DATE(sales.created_at) as label'), DB::raw('SUM(sales.total_amount) as value'))
-                ->groupBy('label')
-                ->orderBy('label')
-                ->get();
-        } else { // weekly
-            $totals = $base->clone()
-                ->select(DB::raw('YEARWEEK(sales.created_at) as label'), DB::raw('SUM(sales.total_amount) as value'))
-                ->groupBy('label')
-                ->orderBy('label')
-                ->get();
+        // Ambil agregasi per hari terlebih dahulu agar pengelompokan mingguan
+        // konsisten di MySQL, MariaDB, maupun SQLite tanpa duplikasi total_amount.
+        $dailyRows = (clone $base)
+            ->selectRaw('DATE(si.created_at) as sale_date')
+            ->selectRaw("COALESCE(SUM({$netExpr}), 0) as value")
+            ->groupBy(DB::raw('DATE(si.created_at)'))
+            ->orderBy('sale_date')
+            ->get();
+
+        if ($period === 'weekly') {
+            $grouped = $dailyRows
+                ->groupBy(function ($row) {
+                    $dt = Carbon::parse($row->sale_date);
+
+                    return sprintf('%d-W%02d', $dt->isoWeekYear, $dt->isoWeek);
+                })
+                ->sortKeys()
+                ->map(fn ($items) => round((float) $items->sum('value'), 2));
+        } else {
+            $grouped = $dailyRows
+                ->mapWithKeys(fn ($row) => [$row->sale_date => round((float) $row->value, 2)]);
         }
 
         // Top selling products (by quantity) within period
-        $topProducts = $base->clone()
-            ->select('products.name as product', DB::raw('SUM(sale_items.quantity) as sold'))
-            ->groupBy('products.id', 'products.name')
+        $topProducts = (clone $base)
+            ->select('p.name as product')
+            ->selectRaw('SUM(si.quantity) as sold')
+            ->groupBy('p.id', 'p.name')
             ->orderByDesc('sold')
             ->limit(5)
-            ->get();
+            ->get()
+            ->map(fn ($row) => [
+                'product' => $row->product,
+                'sold' => (int) $row->sold,
+            ])
+            ->values();
 
         return ApiResponse::success([
-            'labels' => $totals->pluck('label'),
-            'values' => $totals->pluck('value'),
+            'period' => $period,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+            'total_revenue' => round((float) $grouped->sum(), 2),
+            'labels' => $grouped->keys()->values()->all(),
+            'values' => $grouped->values()->all(),
             'top_products' => $topProducts,
         ]);
     }
@@ -452,6 +517,16 @@ class ReportController extends Controller
 
 
     /**
+     * Proportional net revenue per sale item after transaction-level discounts.
+     * Multiplying by 1.0 prevents integer division on SQLite.
+     */
+    private function netRevenueExpression(): string
+    {
+        return 'CASE WHEN COALESCE(s.subtotal_amount, 0) > 0 THEN (si.subtotal * 1.0 * s.total_amount / s.subtotal_amount) ELSE si.subtotal END';
+    }
+
+
+    /**
      * Paid order items for the given owner types within a date range.
      *
      * @param  list<string>  $ownerTypes
@@ -485,7 +560,7 @@ class ReportController extends Controller
                 's.payment_status',
                 's.promo_code',
             ])
-            ->selectRaw('CASE WHEN COALESCE(s.subtotal_amount, 0) > 0 THEN si.subtotal * s.total_amount / s.subtotal_amount ELSE si.subtotal END AS net_subtotal')
+            ->selectRaw("{$this->netRevenueExpression()} AS net_subtotal")
             ->get();
 
         // Diskon dicatat per transaksi; tiap item menanggung bagian sesuai porsi harganya.

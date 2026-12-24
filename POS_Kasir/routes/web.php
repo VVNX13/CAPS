@@ -12,6 +12,7 @@ use App\Http\Controllers\QrCenterController;
 use App\Http\Controllers\QrisController;
 use App\Http\Controllers\ReceivableController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ShiftController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
@@ -60,6 +61,9 @@ Route::middleware(['auth', 'not-kitchen'])->prefix('owner')->name('owner.')->gro
     Route::put('/users/{id}', [UserController::class, 'update'])->middleware('admin')->name('users.update');
     Route::delete('/users/{id}', [UserController::class, 'destroy'])->middleware('admin')->name('users.destroy');
     Route::get('/belum-bayar', [ReceivableController::class, 'index'])->name('unpaid');
+    Route::get('/shift', [ShiftController::class, 'index'])
+        ->middleware('admin')
+        ->name('shift');
 
     // Dynamic QRIS and the gateway/webhook credentials are admin-only.
     Route::get('/qris', [QrisController::class, 'view'])
