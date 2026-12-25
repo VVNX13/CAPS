@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\PromoCode;
@@ -198,10 +199,16 @@ class DiscountTest extends TestCase
     public function test_cash_change_uses_the_discounted_total(): void
     {
         $sale = $this->unpaidSale();
-        $user = User::factory()->ownerMakanan()->create();
-        $this->applyDiscount($sale, ['mode' => 'manual', 'amount' => 6000], $user)->assertOk();
+        $cashier = User::factory()->create(['role' => 'admin']);
+        CashShift::create([
+            'user_id' => $cashier->id,
+            'opening_amount' => 100000,
+            'total_cash_sales' => 0,
+            'status' => 'open',
+        ]);
+        $this->applyDiscount($sale, ['mode' => 'manual', 'amount' => 6000], $cashier)->assertOk();
 
-        $this->actingAs($user)->postJson('/api/owner/payment/status', [
+        $this->actingAs($cashier)->postJson('/api/owner/payment/status', [
             'sale_id' => $sale->id,
             'payment_status' => 'paid',
             'cash_received' => 50000,

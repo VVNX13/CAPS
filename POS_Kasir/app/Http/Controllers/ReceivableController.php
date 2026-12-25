@@ -222,20 +222,55 @@ class ReceivableController extends Controller
                 return ['error' => 'Pesanan ini sudah dibatalkan', 'status' => 422];
             }
 
+            // Idempotent: jika sudah lunas, jangan memindahkan shift atau menghitung ulang dua kali.
+            if ($sale->payment_status === 'paid') {
+                return ['invoice_number' => $sale->invoice_number];
+            }
+
+            $previousShiftId = $sale->cash_shift_id ? (int) $sale->cash_shift_id : null;
+            $previousShift = null;
+            if ($previousShiftId !== null) {
+                $previousShift = ($activeShift && (int) $activeShift->id === $previousShiftId)
+                    ? $activeShift
+                    : CashShift::where('id', $previousShiftId)->lockForUpdate()->first();
+
+                if ($previousShift && $previousShift->isClosed()) {
+                    return [
+                        'error' => 'Transaksi ini terkait dengan shift yang sudah ditutup dan tidak bisa dipindahkan ke shift lain.',
+                        'status' => 422,
+                    ];
+                }
+            }
+
             $update = [
                 'payment_status' => 'paid',
                 'paid_at' => $sale->paid_at ?: now(),
                 'updated_at' => now(),
             ];
 
-            if ($sale->payment_method === 'cash' && empty($sale->cash_shift_id) && $activeShift) {
-                $update['cash_shift_id'] = $activeShift->id;
+            if ($sale->payment_method === 'cash') {
+                $targetShiftId = $previousShiftId ?? $activeShift?->id;
+
+                if ($targetShiftId === null) {
+                    return [
+                        'error' => 'Shift kasir belum dibuka. Buka shift terlebih dahulu sebelum menerima pembayaran tunai.',
+                        'status' => 422,
+                    ];
+                }
+
+                $update['cash_shift_id'] = $targetShiftId;
             }
 
             DB::table('sales')->where('id', $saleId)->update($update);
 
-            if ($sale->payment_method === 'cash' && $activeShift && isset($update['cash_shift_id'])) {
-                $activeShift->syncCashSales();
+            if ($sale->payment_method === 'cash' && isset($update['cash_shift_id'])) {
+                $shift = ($activeShift && (int) $activeShift->id === (int) $update['cash_shift_id'])
+                    ? $activeShift
+                    : ($previousShift ?? CashShift::where('id', $update['cash_shift_id'])->first());
+
+                if ($shift && $shift->isOpen()) {
+                    $shift->syncCashSales();
+                }
             }
 
             return ['invoice_number' => $sale->invoice_number];

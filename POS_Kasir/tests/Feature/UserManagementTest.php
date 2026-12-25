@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashShift;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -254,5 +257,82 @@ class UserManagementTest extends TestCase
                 ->assertOk()
                 ->assertDontSee('/owner/users', false);
         }
+    }
+
+    public function test_account_with_cash_shift_history_cannot_be_deleted_and_fk_restricts(): void
+    {
+        $admin = $this->createAdmin('admin_primary');
+        $cashier = $this->createAdmin('admin_shift_owner');
+
+        $shift = CashShift::create([
+            'user_id' => $cashier->id,
+            'opening_amount' => 100000,
+            'total_cash_sales' => 50000,
+            'closing_amount' => 150000,
+            'expected_amount' => 150000,
+            'discrepancy' => 0,
+            'status' => 'closed',
+            'closed_at' => now(),
+        ]);
+
+        // Controller wajib menolak penghapusan dengan HTTP 409 dan mempertahankan riwayat.
+        $this->actingAs($admin)
+            ->deleteJson("/owner/users/{$cashier->id}")
+            ->assertStatus(409)
+            ->assertJsonPath('success', false);
+
+        $this->assertDatabaseHas('users', ['id' => $cashier->id]);
+        $this->assertDatabaseHas('cash_shifts', ['id' => $shift->id, 'user_id' => $cashier->id]);
+
+        // Foreign key database juga wajib menolak DELETE langsung (ON DELETE RESTRICT).
+        $blockedByFk = false;
+        try {
+            DB::table('users')->where('id', $cashier->id)->delete();
+        } catch (QueryException) {
+            $blockedByFk = true;
+        }
+        $this->assertTrue($blockedByFk, 'Foreign key cash_shifts.user_id harus RESTRICT.');
+        $this->assertDatabaseHas('cash_shifts', ['id' => $shift->id, 'user_id' => $cashier->id]);
+    }
+
+    public function test_admin_cannot_change_own_role_or_demote_last_admin(): void
+    {
+        $admin = $this->createAdmin('admin_sole');
+
+        // Admin tunggal tidak boleh mengubah role dirinya sendiri.
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$admin->id}", [
+                'role' => 'owner_makanan',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertSame('admin', $admin->fresh()->role);
+
+        // Bahkan jika ada admin kedua, admin tetap tidak boleh mengubah role akunnya sendiri.
+        $secondAdmin = $this->createAdmin('admin_kedua');
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$admin->id}", [
+                'role' => 'dapur',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertSame('admin', $admin->fresh()->role);
+
+        // Admin pertama boleh mengubah nama dirinya sendiri selama role tetap admin.
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$admin->id}", [
+                'name' => 'Admin Diperbarui',
+                'role' => 'admin',
+            ])
+            ->assertOk();
+        $this->assertSame('Admin Diperbarui', $admin->fresh()->name);
+
+        // Admin pertama boleh mengubah role admin kedua (karena masih tersisa 1 admin).
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$secondAdmin->id}", [
+                'role' => 'owner_minuman',
+            ])
+            ->assertOk();
+        $this->assertSame('owner_minuman', $secondAdmin->fresh()->role);
     }
 }

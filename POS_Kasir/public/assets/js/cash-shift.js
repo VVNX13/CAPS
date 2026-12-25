@@ -4,7 +4,22 @@
         active_shift: null,
         latest_closed_shift: null,
     };
+    let shiftStatusLoaded = false;
     let shiftHistoryBound = false;
+
+    function getCsrfToken() {
+        return document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '';
+    }
+
+    function postHeaders() {
+        const headers = {
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+        };
+        const token = getCsrfToken();
+        if (token) headers['X-CSRF-TOKEN'] = token;
+        return headers;
+    }
 
     const endpoints = {
         current: '/api/owner/shift/current',
@@ -102,7 +117,7 @@
             badge.textContent = 'Sudah Ditutup';
             badge.style.background = 'var(--tint-warning)';
             badge.style.color = 'var(--warning-text)';
-            meta.textContent = `Shift terakhir: ${s.opened_at_label || '-'} s/d ${s.closed_at_label || '-'}`;
+            meta.textContent = `Shift terakhir: ${s.opened_at_label || '-'} s/d ${s.closed_at_label || '-'}. Buka shift baru untuk menerima pembayaran tunai.`;
 
             btnOpen.style.display = '';
             btnClose.style.display = 'none';
@@ -136,7 +151,7 @@
         badge.textContent = 'Belum Dibuka';
         badge.style.background = 'var(--surface-2)';
         badge.style.color = 'var(--text-muted)';
-        meta.textContent = 'Buka shift terlebih dahulu untuk mulai merekap kas tunai.';
+        meta.textContent = 'Buka shift terlebih dahulu sebelum menerima pembayaran tunai.';
 
         btnOpen.style.display = '';
         btnClose.style.display = 'none';
@@ -156,6 +171,7 @@
             const json = await res.json();
             if (!res.ok || !json.success) return;
             shiftState = json.data;
+            shiftStatusLoaded = true;
             renderShiftCard();
         } catch (e) {
             console.error('loadShiftStatus error:', e);
@@ -254,7 +270,7 @@
         try {
             const res = await fetch(endpoints.open, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                headers: postHeaders(),
                 body: JSON.stringify({ opening_amount: amount }),
             });
             const json = await res.json();
@@ -375,7 +391,7 @@
         try {
             const res = await fetch(endpoints.close, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+                headers: postHeaders(),
                 body: JSON.stringify({
                     shift_id: shiftState.active_shift.id,
                     closing_amount: actual,
@@ -411,6 +427,10 @@
         });
     }
 
+    window.hasActiveCashShift = () => {
+        if (!shiftStatusLoaded) return null;
+        return shiftState.status === 'open' && Boolean(shiftState.active_shift);
+    };
     window.loadShiftStatus = loadShiftStatus;
     window.loadShiftHistory = loadShiftHistory;
     window.openShiftModal = openShiftModal;

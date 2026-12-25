@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Sale;
@@ -239,8 +240,15 @@ class ReceivableAndHistoryTest extends TestCase
     public function test_owner_can_settle_a_visible_sale(): void
     {
         $sale = $this->placeOrder([], [$this->foodProduct()]);
+        $cashier = User::factory()->create(['role' => 'admin']);
+        CashShift::create([
+            'user_id' => $cashier->id,
+            'opening_amount' => 100000,
+            'total_cash_sales' => 0,
+            'status' => 'open',
+        ]);
 
-        $this->actingAs(User::factory()->ownerMakanan()->create())
+        $this->actingAs($cashier)
             ->postJson("/api/owner/unpaid/{$sale->id}/paid")
             ->assertOk();
 

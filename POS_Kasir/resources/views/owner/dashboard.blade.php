@@ -676,6 +676,10 @@
                     </div>
                     <form onsubmit="submitCashPayment(event)">
                         <div class="modal-body">
+                            <div id="cashShiftWarning" style="display:none; font-size:0.82rem; color:var(--warning-text); background:var(--tint-warning); border:1px solid var(--tint-warning-border); padding:10px 12px; border-radius:10px; margin-bottom:12px;">
+                                <strong>Shift belum dibuka.</strong> Buka shift kasir terlebih dahulu sebelum menerima pembayaran tunai.
+                                <button type="button" class="btn btn-primary btn-sm" style="margin-top:8px; display:inline-flex;" onclick="closeCashModal(); if (typeof openShiftModal === 'function') openShiftModal();">Buka Shift Sekarang</button>
+                            </div>
                             <div class="cash-total-row"><span>Total Tagihan</span><strong id="cashTotal">Rp 0</strong></div>
                             <div class="form-group">
                                 <label class="form-label" for="cashReceived">Uang Diterima</label>

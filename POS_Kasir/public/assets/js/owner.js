@@ -503,6 +503,10 @@ function openCashModal(order) {
   const input = document.getElementById('cashReceived');
   input.value = '';
 
+  const shiftClosed = typeof window.hasActiveCashShift === 'function' && window.hasActiveCashShift() === false;
+  const shiftWarn = document.getElementById('cashShiftWarning');
+  if (shiftWarn) shiftWarn.style.display = shiftClosed ? '' : 'none';
+
   renderCashQuickButtons(total);
   updateCashChange();
 
@@ -554,12 +558,13 @@ function updateCashChange() {
   const diff = received - cashModalState.total;
   const box = document.getElementById('cashChangeBox');
   const enough = received > 0 && diff >= 0;
+  const shiftClosed = typeof window.hasActiveCashShift === 'function' && window.hasActiveCashShift() === false;
 
   document.getElementById('cashChangeLabel').textContent = diff < 0 && received > 0 ? 'Uang Kurang' : 'Kembalian';
   document.getElementById('cashChange').textContent = formatRupiah(received > 0 ? Math.abs(diff) : 0);
   box.classList.toggle('is-short', received > 0 && diff < 0);
   box.classList.toggle('is-ok', enough);
-  document.getElementById('btnCashSubmit').disabled = !enough;
+  document.getElementById('btnCashSubmit').disabled = !enough || shiftClosed;
 }
 
 async function submitCashPayment(e) {

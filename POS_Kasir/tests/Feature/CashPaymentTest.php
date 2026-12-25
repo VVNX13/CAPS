@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CashShift;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Sale;
@@ -38,11 +39,24 @@ class CashPaymentTest extends TestCase
         return $sale;
     }
 
+    private function cashierWithOpenShift(): User
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        CashShift::create([
+            'user_id' => $admin->id,
+            'opening_amount' => 100000,
+            'total_cash_sales' => 0,
+            'status' => 'open',
+        ]);
+
+        return $admin;
+    }
+
     public function test_cash_received_and_change_are_saved(): void
     {
         $sale = $this->foodSale();
 
-        $this->actingAs(User::factory()->ownerMakanan()->create())
+        $this->actingAs($this->cashierWithOpenShift())
             ->postJson('/api/owner/payment/status', [
                 'sale_id' => $sale->id,
                 'payment_status' => 'paid',
@@ -60,13 +74,14 @@ class CashPaymentTest extends TestCase
     {
         $sale = $this->foodSale();
 
-        $this->actingAs(User::factory()->ownerMakanan()->create())
+        $this->actingAs($this->cashierWithOpenShift())
             ->postJson('/api/owner/payment/status', [
                 'sale_id' => $sale->id,
                 'payment_status' => 'paid',
                 'cash_received' => 50000,
             ])
-            ->assertStatus(422);
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'Uang yang diterima kurang dari total tagihan');
 
         $sale->refresh();
         $this->assertSame('unpaid', $sale->payment_status);

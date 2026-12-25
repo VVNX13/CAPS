@@ -218,6 +218,7 @@
                             <option value="owner_minuman">Owner Minuman</option>
                             <option value="dapur">Dapur</option>
                         </select>
+                        <div id="userRoleHint" class="usr-hint" style="display:none;"></div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -377,6 +378,26 @@
             document.getElementById('user_email').value = isEdit ? user.email : '';
             document.getElementById('user_password').value = '';
             document.getElementById('user_role').value = isEdit ? user.role : 'owner_makanan';
+
+            const roleSelect = document.getElementById('user_role');
+            const roleHint = document.getElementById('userRoleHint');
+            const adminCount = users.filter(u => u.role === 'admin').length;
+            const isSelfAdmin = isEdit && Number(user.id) === Number(currentUserId) && user.role === 'admin';
+            const isLastAdmin = isEdit && user.role === 'admin' && adminCount <= 1;
+
+            if (isSelfAdmin) {
+                roleSelect.disabled = true;
+                roleHint.textContent = 'Admin tidak dapat mengubah role akunnya sendiri.';
+                roleHint.style.display = 'block';
+            } else if (isLastAdmin) {
+                roleSelect.disabled = true;
+                roleHint.textContent = 'Role Admin terakhir tidak dapat diubah agar sistem tidak kehilangan akses.';
+                roleHint.style.display = 'block';
+            } else {
+                roleSelect.disabled = false;
+                roleHint.textContent = '';
+                roleHint.style.display = 'none';
+            }
 
             const pwdInput = document.getElementById('user_password');
             const pwdLabel = document.getElementById('userPasswordLabel');

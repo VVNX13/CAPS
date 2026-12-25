@@ -343,4 +343,193 @@ class CashShiftTest extends TestCase
             $this->assertStringNotContainsString('assets/js/cash-shift.js', $html);
         }
     }
+
+    public function test_cash_payment_requires_active_shift_while_qris_is_allowed(): void
+    {
+        $admin = $this->createAdmin();
+        $cashSale1 = $this->createSale('INV-NOSHIFT-C1', 30000, 'cash');
+        $cashSale2 = $this->createSale('INV-NOSHIFT-C2', 25000, 'cash');
+        $qrisSale1 = $this->createSale('INV-NOSHIFT-Q1', 40000, 'qris');
+        $qrisSale2 = $this->createSale('INV-NOSHIFT-Q2', 15000, 'qris');
+
+        // Dashboard: tunai tanpa shift -> 422, status tetap unpaid.
+        $this->actingAs($admin)
+            ->postJson('/api/owner/payment/status', [
+                'sale_id' => $cashSale1->id,
+                'payment_status' => 'paid',
+                'cash_received' => 50000,
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertSame('unpaid', $cashSale1->fresh()->payment_status);
+
+        // Tagihan belum bayar: tunai tanpa shift -> 422, status tetap unpaid.
+        $this->actingAs($admin)
+            ->postJson("/api/owner/unpaid/{$cashSale2->id}/paid")
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertSame('unpaid', $cashSale2->fresh()->payment_status);
+
+        // QRIS tetap boleh diproses tanpa shift di kedua jalur.
+        $this->actingAs($admin)
+            ->postJson('/api/owner/payment/status', [
+                'sale_id' => $qrisSale1->id,
+                'payment_status' => 'paid',
+            ])
+            ->assertOk();
+        $this->assertSame('paid', $qrisSale1->fresh()->payment_status);
+        $this->assertNull($qrisSale1->fresh()->cash_shift_id);
+
+        $this->actingAs($admin)
+            ->postJson("/api/owner/unpaid/{$qrisSale2->id}/paid")
+            ->assertOk();
+        $this->assertSame('paid', $qrisSale2->fresh()->payment_status);
+        $this->assertNull($qrisSale2->fresh()->cash_shift_id);
+
+        // Setelah buka shift, pembayaran tunai berhasil dan tidak terhitung ganda.
+        $shiftId = $this->actingAs($admin)
+            ->postJson('/api/owner/shift/open', ['opening_amount' => 100000])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->actingAs($admin)
+            ->postJson('/api/owner/payment/status', [
+                'sale_id' => $cashSale1->id,
+                'payment_status' => 'paid',
+                'cash_received' => 30000,
+            ])
+            ->assertOk();
+        $this->actingAs($admin)
+            ->postJson("/api/owner/unpaid/{$cashSale1->id}/paid")
+            ->assertOk();
+        $this->actingAs($admin)
+            ->postJson("/api/owner/unpaid/{$cashSale2->id}/paid")
+            ->assertOk();
+
+        $this->assertSame($shiftId, $cashSale1->fresh()->cash_shift_id);
+        $this->assertSame($shiftId, $cashSale2->fresh()->cash_shift_id);
+
+        $this->actingAs($admin)
+            ->getJson('/api/owner/shift/current')
+            ->assertOk()
+            ->assertJsonPath('data.active_shift.total_cash_sales', 55000)
+            ->assertJsonPath('data.active_shift.cash_sales_count', 2);
+    }
+
+    public function test_closed_shift_cash_sale_cannot_be_voided_or_moved_to_new_shift(): void
+    {
+        $admin = $this->createAdmin();
+
+        $firstShiftId = $this->actingAs($admin)
+            ->postJson('/api/owner/shift/open', ['opening_amount' => 100000])
+            ->assertCreated()
+            ->json('data.id');
+
+        $sale = $this->createSale('INV-CLOSED-VOID', 45000, 'cash');
+        $product = Product::findOrFail(SaleItem::where('sale_id', $sale->id)->value('product_id'));
+        $stockBefore = $product->stock;
+
+        $this->actingAs($admin)
+            ->postJson('/api/owner/payment/status', [
+                'sale_id' => $sale->id,
+                'payment_status' => 'paid',
+                'cash_received' => 50000,
+            ])
+            ->assertOk();
+
+        $this->actingAs($admin)
+            ->postJson('/api/owner/shift/close', [
+                'shift_id' => $firstShiftId,
+                'closing_amount' => 145000,
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.discrepancy', 0);
+
+        // Pembatalan transaksi tunai dari shift tertutup harus ditolak.
+        $this->actingAs($admin)
+            ->postJson('/api/owner/order/cancel', [
+                'sale_id' => $sale->id,
+                'reason' => 'Coba batalkan shift tertutup',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        $this->assertNotSame('canceled', $sale->fresh()->order_status);
+        $this->assertSame($stockBefore, $product->fresh()->stock);
+
+        $closedShift = CashShift::findOrFail($firstShiftId);
+        $this->assertEquals(45000, (float) $closedShift->total_cash_sales);
+        $this->assertEquals(145000, (float) $closedShift->expected_amount);
+        $this->assertEquals(145000, (float) $closedShift->closing_amount);
+        $this->assertEquals(0, (float) $closedShift->discrepancy);
+
+        // Buka shift baru -> transaksi lama tetap idempotent di shift pertama & tidak berpindah.
+        $secondShiftId = $this->actingAs($admin)
+            ->postJson('/api/owner/shift/open', ['opening_amount' => 50000])
+            ->assertCreated()
+            ->json('data.id');
+
+        $this->actingAs($admin)
+            ->postJson('/api/owner/payment/status', [
+                'sale_id' => $sale->id,
+                'payment_status' => 'paid',
+            ])
+            ->assertOk();
+
+        $this->assertSame($firstShiftId, $sale->fresh()->cash_shift_id);
+        $this->actingAs($admin)
+            ->getJson('/api/owner/shift/current')
+            ->assertOk()
+            ->assertJsonPath('data.active_shift.id', $secondShiftId)
+            ->assertJsonPath('data.active_shift.total_cash_sales', 0);
+    }
+
+    public function test_shift_javascript_and_endpoints_enforce_csrf_token(): void
+    {
+        $js = (string) file_get_contents(public_path('assets/js/cash-shift.js'));
+        $this->assertStringContainsString('meta[name="csrf-token"]', $js);
+        $this->assertStringContainsString('X-CSRF-TOKEN', $js);
+        $this->assertStringContainsString('postHeaders()', $js);
+
+        $admin = $this->createAdmin();
+
+        // Jalankan ValidateCsrfToken secara nyata seperti di produksi (tanpa bypass APP_ENV=testing).
+        $middleware = new class(app(), app(\Illuminate\Contracts\Encryption\Encrypter::class)) extends \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken {
+            protected function runningUnitTests()
+            {
+                return false;
+            }
+        };
+
+        // Tanpa token CSRF -> TokenMismatchException (HTTP 419).
+        $session = $this->app['session']->driver();
+        $session->start();
+        $token = $session->token();
+
+        $requestWithoutToken = \Illuminate\Http\Request::create('/api/owner/shift/open', 'POST', ['opening_amount' => 100000]);
+        $requestWithoutToken->setLaravelSession($session);
+
+        $mismatch = false;
+        try {
+            $middleware->handle($requestWithoutToken, fn () => response('ok'));
+        } catch (\Illuminate\Session\TokenMismatchException) {
+            $mismatch = true;
+        }
+        $this->assertTrue($mismatch, 'Request POST buka shift tanpa CSRF token harus ditolak.');
+
+        // Dengan header X-CSRF-TOKEN yang cocok -> diizinkan.
+        $requestWithToken = \Illuminate\Http\Request::create('/api/owner/shift/open', 'POST', ['opening_amount' => 100000]);
+        $requestWithToken->setLaravelSession($session);
+        $requestWithToken->headers->set('X-CSRF-TOKEN', $token);
+
+        $passed = $middleware->handle($requestWithToken, fn () => response('ok', 200));
+        $this->assertSame(200, $passed->getStatusCode());
+
+        // Verifikasi meta csrf-token tersedia pada halaman dashboard admin.
+        $this->actingAs($admin)
+            ->get('/owner/dashboard')
+            ->assertOk()
+            ->assertSee('name="csrf-token"', false)
+            ->assertSee('id="cashShiftWarning"', false);
+    }
 }
