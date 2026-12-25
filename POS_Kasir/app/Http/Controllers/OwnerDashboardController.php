@@ -199,15 +199,30 @@ class OwnerDashboardController extends Controller
             }
 
             $previousShiftId = $sale->cash_shift_id ? (int) $sale->cash_shift_id : null;
+            $previousShift = null;
+            if ($previousShiftId !== null) {
+                $previousShift = ($activeShift && (int) $activeShift->id === $previousShiftId)
+                    ? $activeShift
+                    : CashShift::where('id', $previousShiftId)->lockForUpdate()->first();
+            }
 
-            if ($previousShiftId !== null && $data['payment_status'] === 'unpaid') {
-                $previousShift = CashShift::where('id', $previousShiftId)->first(['status']);
-                if ($previousShift && $previousShift->isClosed()) {
+            if ($previousShift && $previousShift->isClosed()) {
+                if ($data['payment_status'] === 'unpaid') {
                     return [
                         'error' => 'Transaksi ini sudah masuk ke rekap shift yang ditutup dan tidak bisa dikembalikan ke belum bayar.',
                         'status' => 422,
                     ];
                 }
+
+                // Transaksi pada shift tertutup tidak boleh diubah/dipindahkan; konfirmasi ulang tetap idempotent.
+                if ($sale->payment_status === 'paid') {
+                    return ['ok' => true];
+                }
+
+                return [
+                    'error' => 'Transaksi ini terkait dengan shift yang sudah ditutup dan tidak bisa diubah melalui konfirmasi biasa.',
+                    'status' => 422,
+                ];
             }
 
             $update = [
@@ -224,7 +239,17 @@ class OwnerDashboardController extends Controller
 
                 if ($sale->payment_method === 'cash') {
                     // Jangan memindahkan transaksi yang sudah tercatat di shift sebelumnya.
-                    $update['cash_shift_id'] = $previousShiftId ?? $activeShift?->id;
+                    $targetShiftId = $previousShiftId ?? $activeShift?->id;
+
+                    // Pembayaran tunai baru wajib masuk ke shift aktif.
+                    if ($targetShiftId === null && $sale->payment_status !== 'paid') {
+                        return [
+                            'error' => 'Shift kasir belum dibuka. Buka shift terlebih dahulu sebelum menerima pembayaran tunai.',
+                            'status' => 422,
+                        ];
+                    }
+
+                    $update['cash_shift_id'] = $targetShiftId;
 
                     // Kembalian dihitung ulang di server supaya angka di struk tidak bisa dimanipulasi.
                     if (isset($data['cash_received'])) {
@@ -254,7 +279,9 @@ class OwnerDashboardController extends Controller
             foreach ($affectedShiftIds as $shiftId) {
                 $shift = ($activeShift && (int) $activeShift->id === (int) $shiftId)
                     ? $activeShift
-                    : CashShift::where('id', $shiftId)->first();
+                    : (($previousShift && (int) $previousShift->id === (int) $shiftId)
+                        ? $previousShift
+                        : CashShift::where('id', $shiftId)->first());
 
                 if ($shift && $shift->isOpen()) {
                     $shift->syncCashSales();
@@ -306,10 +333,33 @@ class OwnerDashboardController extends Controller
         }
 
         $result = DB::transaction(function () use ($saleId, $data, $request) {
+            // Kunci shift terlebih dahulu jika sale sudah terikat (urutan lock konsisten: cash_shifts -> sales).
+            $peekShiftId = DB::table('sales')->where('id', $saleId)->value('cash_shift_id');
+            $lockedShift = null;
+            if ($peekShiftId !== null) {
+                $lockedShift = CashShift::where('id', $peekShiftId)->lockForUpdate()->first();
+            }
+
             $sale = DB::table('sales')->where('id', $saleId)->lockForUpdate()->first();
 
+            if (! $sale) {
+                return ['error' => 'Transaksi tidak ditemukan', 'status' => 404];
+            }
+
             if ($sale->order_status === 'canceled') {
-                return null;
+                return ['error' => 'Pesanan ini sudah dibatalkan sebelumnya', 'status' => 422];
+            }
+
+            $shiftId = $sale->cash_shift_id ? (int) $sale->cash_shift_id : null;
+            $shift = ($lockedShift && (int) $lockedShift->id === $shiftId)
+                ? $lockedShift
+                : ($shiftId !== null ? CashShift::where('id', $shiftId)->lockForUpdate()->first() : null);
+
+            if ($sale->payment_method === 'cash' && $sale->payment_status === 'paid' && $shift && $shift->isClosed()) {
+                return [
+                    'error' => 'Transaksi tunai ini sudah masuk ke rekap shift yang telah ditutup dan tidak dapat dibatalkan melalui proses biasa. Gunakan prosedur pengembalian uang (refund) yang tercatat secara terpisah.',
+                    'status' => 422,
+                ];
             }
 
             $items = DB::table('sale_items')
@@ -339,25 +389,20 @@ class OwnerDashboardController extends Controller
                 'updated_at' => now(),
             ]);
 
+            if ($shift && $shift->isOpen()) {
+                $shift->syncCashSales();
+            }
+
             return [
                 'invoice_number' => $sale->invoice_number,
                 'was_paid' => $sale->payment_status === 'paid',
                 'restocked_items' => (int) $items->sum('quantity'),
-                'cash_shift_id' => $sale->cash_shift_id ? (int) $sale->cash_shift_id : null,
             ];
         });
 
-        if ($result === null) {
-            return ApiResponse::error('Pesanan ini sudah dibatalkan sebelumnya', 422);
+        if (isset($result['error'])) {
+            return ApiResponse::error($result['error'], $result['status']);
         }
-
-        if (! empty($result['cash_shift_id'])) {
-            CashShift::where('id', $result['cash_shift_id'])
-                ->where('status', 'open')
-                ->first()
-                ?->syncCashSales();
-        }
-        unset($result['cash_shift_id']);
 
         $message = "Pesanan {$result['invoice_number']} dibatalkan, {$result['restocked_items']} porsi dikembalikan ke stok";
 

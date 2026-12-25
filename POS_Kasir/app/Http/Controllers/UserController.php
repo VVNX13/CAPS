@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
 use App\Support\ApiResponse;
@@ -88,9 +89,51 @@ class UserController extends Controller
             unset($data['password']); // keep existing hash
         }
 
-        $user->update($data);
+        $result = DB::transaction(function () use ($request, $id, $data): array {
+            // Kunci daftar admin & user target supaya jumlah admin tidak pernah jatuh ke nol.
+            $adminCount = User::where('role', 'admin')->lockForUpdate()->count();
+            $target = User::where('id', $id)->lockForUpdate()->firstOrFail();
 
-        return ApiResponse::success(['user' => $user], 'User updated');
+            if (array_key_exists('role', $data) && $data['role'] !== $target->role) {
+                if ((int) $request->user()?->id === (int) $target->id && $target->role === 'admin' && $data['role'] !== 'admin') {
+                    return [
+                        'error' => 'Admin tidak dapat mengubah role akunnya sendiri.',
+                        'status' => 422,
+                    ];
+                }
+
+                if ($target->role === 'admin' && $data['role'] !== 'admin' && $adminCount <= 1) {
+                    return [
+                        'error' => 'Tidak dapat mengubah role Admin terakhir agar sistem tidak kehilangan akses pengelolaan.',
+                        'status' => 422,
+                    ];
+                }
+
+                if ($target->role === 'admin' && $data['role'] !== 'admin') {
+                    $hasOpenShift = $target->cashShifts()
+                        ->where('status', 'open')
+                        ->lockForUpdate()
+                        ->exists();
+
+                    if ($hasOpenShift) {
+                        return [
+                            'error' => 'Akun tidak dapat diubah role karena masih memiliki shift kasir aktif. Tutup shift terlebih dahulu.',
+                            'status' => 422,
+                        ];
+                    }
+                }
+            }
+
+            $target->update($data);
+
+            return ['user' => $target->fresh()];
+        });
+
+        if (isset($result['error'])) {
+            return ApiResponse::error($result['error'], $result['status']);
+        }
+
+        return ApiResponse::success(['user' => $result['user']], 'User updated');
     }
 
     /**
@@ -106,6 +149,13 @@ class UserController extends Controller
 
         if ($user->role === 'admin' && User::where('role', 'admin')->count() <= 1) {
             return ApiResponse::error('Tidak dapat menghapus akun Admin terakhir.', 422);
+        }
+
+        if ($user->cashShifts()->exists()) {
+            return ApiResponse::error(
+                'Akun tidak dapat dihapus karena memiliki riwayat transaksi kas shift.',
+                409
+            );
         }
 
         $user->delete();
