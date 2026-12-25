@@ -108,6 +108,20 @@ class UserController extends Controller
                         'status' => 422,
                     ];
                 }
+
+                if ($target->role === 'admin' && $data['role'] !== 'admin') {
+                    $hasOpenShift = $target->cashShifts()
+                        ->where('status', 'open')
+                        ->lockForUpdate()
+                        ->exists();
+
+                    if ($hasOpenShift) {
+                        return [
+                            'error' => 'Akun tidak dapat diubah role karena masih memiliki shift kasir aktif. Tutup shift terlebih dahulu.',
+                            'status' => 422,
+                        ];
+                    }
+                }
             }
 
             $target->update($data);

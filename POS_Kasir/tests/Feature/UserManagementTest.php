@@ -335,4 +335,66 @@ class UserManagementTest extends TestCase
             ->assertOk();
         $this->assertSame('owner_minuman', $secondAdmin->fresh()->role);
     }
+
+    public function test_admin_with_active_shift_cannot_be_demoted_until_shift_is_closed(): void
+    {
+        $admin = $this->createAdmin('admin_checker');
+        $otherAdmin = $this->createAdmin('admin_with_shift');
+
+        $shift = CashShift::create([
+            'user_id' => $otherAdmin->id,
+            'opening_amount' => 150000,
+            'total_cash_sales' => 0,
+            'status' => 'open',
+        ]);
+
+        // Admin dengan shift aktif tidak boleh didemotikan menjadi Owner/Dapur.
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$otherAdmin->id}", [
+                'role' => 'owner_makanan',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false)
+            ->assertJsonPath('message', 'Akun tidak dapat diubah role karena masih memiliki shift kasir aktif. Tutup shift terlebih dahulu.');
+        $this->assertSame('admin', $otherAdmin->fresh()->role);
+
+        // Perubahan nama dan email tetap diperbolehkan selama role tidak diubah.
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$otherAdmin->id}", [
+                'name' => 'Kasir Shift Aktif',
+                'email' => 'shiftaktif@tamankafe.id',
+                'role' => 'admin',
+            ])
+            ->assertOk()
+            ->assertJsonPath('success', true);
+        $this->assertSame('Kasir Shift Aktif', $otherAdmin->fresh()->name);
+        $this->assertSame('shiftaktif@tamankafe.id', $otherAdmin->fresh()->email);
+        $this->assertSame('admin', $otherAdmin->fresh()->role);
+
+        // Setelah shift ditutup, perubahan role diizinkan karena masih ada admin lain.
+        $shift->update([
+            'status' => 'closed',
+            'closing_amount' => 150000,
+            'expected_amount' => 150000,
+            'discrepancy' => 0,
+            'closed_at' => now(),
+        ]);
+
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$otherAdmin->id}", [
+                'role' => 'owner_makanan',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.user.role', 'owner_makanan');
+        $this->assertSame('owner_makanan', $otherAdmin->fresh()->role);
+
+        // Admin terakhir tetap tidak dapat kehilangan role admin (meski tanpa shift aktif).
+        $this->actingAs($admin)
+            ->putJson("/owner/users/{$admin->id}", [
+                'role' => 'owner_minuman',
+            ])
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+        $this->assertSame('admin', $admin->fresh()->role);
+    }
 }
