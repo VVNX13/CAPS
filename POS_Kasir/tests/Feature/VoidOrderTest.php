@@ -103,6 +103,31 @@ class VoidOrderTest extends TestCase
             ->assertJsonPath('data.was_paid', true);
     }
 
+    public function test_paid_qris_sale_cannot_be_canceled(): void
+    {
+        $sale = $this->foodSale('paid');
+        $sale->update(['payment_method' => 'qris']);
+
+        $this->cancel($sale)
+            ->assertStatus(422)
+            ->assertJsonPath('success', false);
+
+        $this->assertSame('pending', $sale->fresh()->order_status);
+        $this->assertSame(3, $this->product->fresh()->stock);
+    }
+
+    public function test_unpaid_qris_sale_can_still_be_canceled(): void
+    {
+        $sale = $this->foodSale('unpaid');
+        $sale->update(['payment_method' => 'qris']);
+
+        $this->cancel($sale)
+            ->assertOk()
+            ->assertJsonPath('data.was_paid', false);
+
+        $this->assertSame('canceled', $sale->fresh()->order_status);
+    }
+
     public function test_canceled_sale_cannot_be_paid(): void
     {
         $sale = $this->foodSale();

@@ -78,7 +78,7 @@ class CustomerHistoryController extends Controller
                 'order_status' => $order->order_status,
                 'created_at' => $createdAt->format('Y-m-d H:i:s'),
                 'date_label' => $createdAt->format('d M Y, H:i'),
-                'age_label' => $this->ageLabel($createdAt->diffInMinutes($now)),
+                'age_label' => $this->ageLabel((int) max(0, $createdAt->diffInMinutes($now))),
                 'receipt_url' => route('receipt', $order->invoice_number),
                 'items' => ($items[$order->id] ?? collect())->map(fn ($i) => [
                     'product_id' => (int) $i->product_id,
@@ -104,8 +104,12 @@ class CustomerHistoryController extends Controller
 
     private function ageLabel(int $minutes): string
     {
+        if ($minutes < 1) {
+            return 'baru saja';
+        }
+
         if ($minutes < 60) {
-            return max($minutes, 1).' menit lalu';
+            return $minutes.' menit lalu';
         }
 
         $hours = intdiv($minutes, 60);

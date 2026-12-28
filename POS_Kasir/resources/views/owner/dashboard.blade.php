@@ -651,15 +651,36 @@
                 </div>
             </div>
 
-            <div class="order-search">
-                <span class="order-search-icon" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                </span>
-                <input type="search" id="orderSearch" class="form-control" autocomplete="off"
-                       placeholder="Cari no. meja, invoice, nama pembeli, atau menu…"
-                       aria-label="Cari pesanan" oninput="searchOrders(this.value)">
-                <span id="orderSearchCount" class="order-search-count"></span>
+            <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-bottom:10px;">
+                <div class="order-search" style="flex:1; min-width:220px; margin-bottom:0;">
+                    <span class="order-search-icon" aria-hidden="true">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    </span>
+                    <input type="search" id="orderSearch" class="form-control" autocomplete="off"
+                           placeholder="Cari no. meja, invoice, nama pembeli, atau menu…"
+                           aria-label="Cari pesanan" oninput="searchOrders(this.value)">
+                    <span id="orderSearchCount" class="order-search-count"></span>
+                </div>
+                <select id="orderTableFilter" class="form-control" aria-label="Filter nomor meja"
+                        onchange="filterOrderTable(this.value)"
+                        style="width:auto; min-width:165px; height:42px; font-size:0.84rem; font-weight:600;">
+                    <option value="all">Semua Meja</option>
+                </select>
+                <select id="orderDateMode" class="form-control" aria-label="Filter tanggal pesanan"
+                        onchange="changeOrderDateMode(this.value)"
+                        style="width:auto; min-width:148px; height:42px; font-size:0.84rem; font-weight:600;">
+                    <option value="today" selected>Hari Ini</option>
+                    <option value="date">Pilih Tanggal…</option>
+                    <option value="all">Semua Tanggal</option>
+                </select>
+                <input type="date" id="orderDatePicker" class="form-control" aria-label="Pilih tanggal antrean"
+                       value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}"
+                       onchange="changeOrderCustomDate(this.value)"
+                       style="display:none; width:auto; height:42px; font-size:0.84rem; font-weight:600;">
             </div>
+
+            <!-- Quick Table Filter Chips (auto-populated from active queue) -->
+            <div id="tableFilterChips" style="display:none; flex-wrap:wrap; gap:6px; margin-bottom:14px;"></div>
 
             <div id="ordersContainer" class="orders-grid"></div>
 

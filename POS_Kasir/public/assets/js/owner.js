@@ -117,13 +117,53 @@ function setupSoundToggle() {
 // Auto-bind sound button saat DOM selesai dimuat
 document.addEventListener('DOMContentLoaded', setupSoundToggle);
 
+// ===== Filter Tanggal Antrean (default: Hari Ini agar bebas clutter) =====
+let activeDateMode = 'today'; // 'today' | 'date' | 'all'
+let activeCustomDate = '';
+
+function getOrderDateQueryParam() {
+  if (activeDateMode === 'all') return 'all';
+  if (activeDateMode === 'date' && activeCustomDate) return activeCustomDate;
+  return 'today';
+}
+
+function changeOrderDateMode(mode) {
+  activeDateMode = mode || 'today';
+  const picker = document.getElementById('orderDatePicker');
+  const select = document.getElementById('orderDateMode');
+  if (select && select.value !== activeDateMode) select.value = activeDateMode;
+
+  if (picker) {
+    if (activeDateMode === 'date') {
+      picker.style.display = '';
+      if (!activeCustomDate) activeCustomDate = picker.value || new Date().toISOString().slice(0, 10);
+      picker.value = activeCustomDate;
+    } else {
+      picker.style.display = 'none';
+    }
+  }
+
+  // Reset table filter saat pindah tanggal agar tidak tertahan di meja kosong
+  activeTableFilter = 'all';
+  loadDashboardData();
+}
+
+function changeOrderCustomDate(dateVal) {
+  if (!dateVal) return;
+  activeCustomDate = dateVal;
+  activeDateMode = 'date';
+  activeTableFilter = 'all';
+  loadDashboardData();
+}
+
 async function loadDashboardData() {
   // Cegah request tumpang tindih
   if (dashboardLoadInFlight) return;
   dashboardLoadInFlight = true;
 
   try {
-    const res = await fetch('/api/owner/orders');
+    const dateParam = encodeURIComponent(getOrderDateQueryParam());
+    const res = await fetch(`/api/owner/orders?date=${dateParam}`);
     const data = await res.json();
     if (data.success) {
       const newOrders = data.data.orders || [];
@@ -235,12 +275,80 @@ function filterOrderStatus(status) {
   renderOrderCards(currentOrdersCache);
 }
 
-// ===== Pencarian antrean (no. meja, invoice, nama, HP, menu) =====
+// ===== Pencarian & Filter Nomor Meja antrean =====
 let orderSearchQuery = '';
+let activeTableFilter = 'all'; // 'all' | '__takeaway__' | '<TABLE_NUMBER>'
 
 function searchOrders(value) {
   orderSearchQuery = String(value || '').trim().toLowerCase();
   renderOrderCards(currentOrdersCache);
+}
+
+function filterOrderTable(tableKey) {
+  activeTableFilter = tableKey || 'all';
+  const select = document.getElementById('orderTableFilter');
+  if (select && select.value !== activeTableFilter) {
+    select.value = activeTableFilter;
+  }
+  renderOrderCards(currentOrdersCache);
+}
+
+function renderTableFilterControls(allSales) {
+  const select = document.getElementById('orderTableFilter');
+  const chipsBox = document.getElementById('tableFilterChips');
+  if (!select && !chipsBox) return;
+
+  // Hitung jumlah pesanan per meja & takeaway dari semua antrean aktif
+  const tableCounts = new Map();
+  let takeawayCount = 0;
+
+  allSales.forEach(sale => {
+    if (sale.service_type === 'dine_in' && sale.table_number) {
+      const key = String(sale.table_number).trim().toUpperCase();
+      tableCounts.set(key, (tableCounts.get(key) || 0) + 1);
+    } else {
+      takeawayCount++;
+    }
+  });
+
+  // Urutkan nomor meja secara natural (1, 2, 10, A1, A3, A10)
+  const sortedTables = [...tableCounts.keys()].sort((a, b) =>
+    a.localeCompare(b, 'id', { numeric: true, sensitivity: 'base' })
+  );
+
+  // Pastikan opsi terpilih tetap ada di dropdown jika sedang aktif
+  const options = [{ value: 'all', label: `Semua Meja (${allSales.length})` }];
+  sortedTables.forEach(tbl => {
+    options.push({ value: tbl, label: `Meja ${tbl} (${tableCounts.get(tbl)})` });
+  });
+  if (takeawayCount > 0) {
+    options.push({ value: '__takeaway__', label: `Takeaway (${takeawayCount})` });
+  }
+  if (activeTableFilter !== 'all' && !options.some(o => o.value === activeTableFilter)) {
+    const customLabel = activeTableFilter === '__takeaway__' ? 'Takeaway (0)' : `Meja ${activeTableFilter} (0)`;
+    options.push({ value: activeTableFilter, label: customLabel });
+  }
+
+  if (select) {
+    select.innerHTML = options.map(o =>
+      `<option value="${escapeHtml(o.value)}" ${o.value === activeTableFilter ? 'selected' : ''}>${escapeHtml(o.label)}</option>`
+    ).join('');
+  }
+
+  if (chipsBox) {
+    if (sortedTables.length === 0 && takeawayCount === 0) {
+      chipsBox.style.display = 'none';
+      chipsBox.innerHTML = '';
+      return;
+    }
+
+    chipsBox.style.display = 'flex';
+    chipsBox.innerHTML = options.map(o => {
+      const isActive = o.value === activeTableFilter;
+      const safeVal = escapeHtml(o.value).replace(/'/g, '&#39;');
+      return `<button type="button" class="filter-chip ${isActive ? 'active' : ''}" onclick="filterOrderTable('${safeVal}')" style="font-size:0.76rem; padding:4px 11px;">${escapeHtml(o.label)}</button>`;
+    }).join('');
+  }
 }
 
 function matchesOrderSearch(order) {
@@ -293,9 +401,24 @@ function renderOrderCards(orders) {
     return hasP ? 'pending' : hasC ? 'cooking' : 'done';
   };
 
-  let sales = [...salesMap.values()];
+  let allSales = [...salesMap.values()];
+  renderTableFilterControls(allSales);
+
+  let sales = allSales;
   if (activeOrderFilter !== 'all') {
     sales = sales.filter(sale => sale.items.some(i => i.item_status === activeOrderFilter));
+  }
+
+  // --- Step 2b: Filter by Nomor Meja / Takeaway ---
+  if (activeTableFilter !== 'all') {
+    if (activeTableFilter === '__takeaway__') {
+      sales = sales.filter(sale => sale.service_type !== 'dine_in' || !sale.table_number);
+    } else {
+      sales = sales.filter(sale =>
+        sale.service_type === 'dine_in'
+        && String(sale.table_number || '').trim().toUpperCase() === activeTableFilter
+      );
+    }
   }
 
   // --- Step 3: Filter by search ---
@@ -312,18 +435,28 @@ function renderOrderCards(orders) {
     });
   }
 
+  const hasActiveFilter = Boolean(orderSearchQuery) || activeTableFilter !== 'all';
   const countEl = document.getElementById('orderSearchCount');
-  if (countEl) countEl.textContent = orderSearchQuery ? `${sales.length} hasil` : '';
+  if (countEl) countEl.textContent = hasActiveFilter ? `${sales.length} hasil` : '';
 
   if (sales.length === 0) {
+    const tableDesc = activeTableFilter === '__takeaway__' ? 'Takeaway' : `Meja ${escapeHtml(activeTableFilter)}`;
     const title = orderSearchQuery
       ? `Tidak ada pesanan yang cocok dengan "${escapeHtml(orderSearchQuery)}"`
-      : `Tidak ada antrean pesanan ${activeOrderFilter !== 'all' ? '(' + activeOrderFilter + ')' : 'aktif'}`;
-    const hint = orderSearchQuery
-      ? 'Coba kata kunci lain, atau hapus pencarian untuk melihat semua antrean.'
+      : (activeTableFilter !== 'all'
+        ? `Tidak ada pesanan untuk ${tableDesc}`
+        : `Tidak ada antrean pesanan ${activeOrderFilter !== 'all' ? '(' + activeOrderFilter + ')' : 'aktif'}`);
+    const hint = hasActiveFilter
+      ? 'Coba pilih meja lain atau reset filter untuk melihat semua antrean.'
       : 'Pesanan pelanggan yang masuk akan otomatis muncul di sini.';
 
-    const emptyIcon = orderSearchQuery
+    const resetBtn = activeTableFilter !== 'all'
+      ? `<button type="button" class="btn btn-outline btn-sm" onclick="filterOrderTable('all')" style="margin-top:12px;">Tampilkan Semua Meja</button>`
+      : (activeDateMode !== 'all'
+        ? `<button type="button" class="btn btn-outline btn-sm" onclick="changeOrderDateMode('all')" style="margin-top:12px;">Lihat / Cari di Semua Tanggal</button>`
+        : '');
+
+    const emptyIcon = hasActiveFilter
       ? `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>`
       : `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1" ry="1"/></svg>`;
 
@@ -334,6 +467,7 @@ function renderOrderCards(orders) {
         </div>
         <h3 style="color:var(--text-muted); font-size:1rem; font-weight:700; margin-bottom:4px;">${title}</h3>
         <p style="color:var(--text-faint); font-size:0.82rem; margin-top:0;">${hint}</p>
+        ${resetBtn}
       </div>
     `;
     return;
@@ -438,9 +572,11 @@ function renderOrderCards(orders) {
              target="_blank" rel="noopener" title="Cetak struk" style="display:flex; align-items:center; gap:5px;">
             ${iconPrint} Struk
           </a>
-          <button class="btn btn-outline-danger btn-sm" onclick="openVoidModal(${sale.sale_id})" title="Batalkan seluruh pesanan" style="display:flex; align-items:center; gap:5px;">
-            ${iconVoid} Batalkan
-          </button>
+          ${!(sale.payment_method === 'qris' && sale.payment_status === 'paid') ? `
+            <button class="btn btn-outline-danger btn-sm" onclick="openVoidModal(${sale.sale_id})" title="Batalkan seluruh pesanan" style="display:flex; align-items:center; gap:5px;">
+              ${iconVoid} Batalkan
+            </button>
+          ` : ''}
           ${sale.payment_status === 'unpaid' ? `
             <button class="btn btn-outline btn-sm" onclick="openDiscountModal(${sale.sale_id})" title="Potongan harga" style="display:flex; align-items:center; gap:5px;">
               ${iconDiscount} Diskon
@@ -760,6 +896,10 @@ function openVoidModal(saleId) {
   const lines = currentOrdersCache.filter(o => o.sale_id === saleId);
   if (lines.length === 0) return;
   const order = lines[0];
+  if (order.payment_method === 'qris' && order.payment_status === 'paid') {
+    alert('Pesanan QRIS yang sudah LUNAS tidak dapat dibatalkan.');
+    return;
+  }
   voidModalState = { saleId };
 
   document.getElementById('voidModalInvoice').textContent =

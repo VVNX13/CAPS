@@ -14,7 +14,7 @@
  * caches on the next visit.
  */
 
-const SW_VERSION = 'v9';
+const SW_VERSION = 'v17';
 const STATIC_CACHE = `tteras-static-${SW_VERSION}`;
 const PAGE_CACHE = `tteras-pages-${SW_VERSION}`;
 

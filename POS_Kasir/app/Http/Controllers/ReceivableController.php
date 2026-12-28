@@ -80,7 +80,7 @@ class ReceivableController extends Controller
         $rows = $sales->map(function ($sale) use ($items, $now) {
             $phone = $sale->customer_phone;
             $createdAt = Carbon::parse($sale->created_at);
-            $minutes = $createdAt->diffInMinutes($now);
+            $minutes = (int) max(0, $createdAt->diffInMinutes($now));
             $total = (float) $sale->total_amount;
 
             $message = sprintf(

@@ -39,6 +39,17 @@
     </div>
 
     <main class="container app-content" style="padding-top:0;">
+        <!-- Active Scanned Table Banner (Auto-filled from QR /?meja=...) -->
+        <div id="activeTableBanner" style="display:none; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; background:var(--tint-success); border:1px solid var(--tint-success-border); color:var(--success-text); padding:10px 14px; border-radius:12px; margin-bottom:14px; font-size:0.84rem;">
+            <div style="display:flex; align-items:center; gap:8px;">
+                <x-icon name="map-pin" />
+                <span>Anda memesan dari <strong id="activeTableBannerCode">Meja -</strong> &middot; Nomor meja otomatis terisi saat checkout.</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" onclick="clearScannedTable()" style="font-size:0.74rem; padding:4px 10px;">
+                Ganti Meja
+            </button>
+        </div>
+
         <!-- Offline Notice -->
         <div id="offlineBanner" style="display:none; background:var(--tint-warning); border:1px solid var(--tint-warning-border); color:var(--warning-text); padding:12px 14px; border-radius:12px; margin-bottom:14px; font-size:0.85rem; font-weight:600;">
             <x-icon name="wifi-off" /> Anda sedang offline. Menu tetap bisa dilihat, tetapi pesanan tidak bisa dikirim sampai koneksi kembali.
@@ -291,13 +302,20 @@
                     <input type="hidden" id="service_type" value="dine_in">
 
                     <div class="form-group" id="tableNumberGroup">
-                        <label class="form-label" for="table_number">Nomor Meja <span class="req-star">*</span></label>
-                        <input type="text" id="table_number" class="form-control"
-                               placeholder="Contoh: 5 atau A3"
-                               maxlength="10" autocomplete="off" inputmode="text"
-                               pattern="[A-Za-z0-9\- ]{1,10}" title="Nomor meja berupa huruf/angka, maksimal 10 karakter"
-                               required>
-                        <small class="form-hint">Lihat nomor yang tertempel di meja Anda.</small>
+                        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+                            <label class="form-label" for="table_number" style="margin-bottom:0;">Nomor Meja <span class="req-star">*</span></label>
+                            <span id="qrTableAutoBadge" style="display:none; align-items:center; gap:6px; font-size:0.72rem; font-weight:700; color:var(--success-text); background:var(--tint-success); border:1px solid var(--tint-success-border); padding:2px 8px; border-radius:9999px;">
+                                <x-icon name="qr-code" /> Dari QR Meja
+                                <button type="button" onclick="unlockTableNumberInput()" style="background:none; border:none; color:var(--info-text); font-weight:800; cursor:pointer; text-decoration:underline; font-size:0.72rem; padding:0 0 0 4px;">Ubah</button>
+                            </span>
+                        </div>
+                        <select id="table_number" class="form-control" onchange="handleManualTableInput(this.value)" required>
+                            <option value="">-- Pilih Nomor Meja --</option>
+                            @foreach ($tables as $meja)
+                                <option value="{{ $meja }}">Meja {{ $meja }}</option>
+                            @endforeach
+                        </select>
+                        <small class="form-hint" id="tableNumberHint">Pilih nomor meja sesuai tempat duduk Anda.</small>
                     </div>
 
                     <!-- Data Pelanggan -->
@@ -433,6 +451,7 @@
         window.__MENU_PRODUCTS__ = @json($reorderCatalog);
         window.__ALL_CATALOG_PRODUCTS__ = @json($catalogProductsJson);
         window.__BESTSELLER_IDS__ = @json($bestsellerIds);
+        window.__ALLOWED_TABLES__ = @json($tables);
     </script>
     <script src="{{ asset_versioned('assets/js/customer.js') }}"></script>
     <script>

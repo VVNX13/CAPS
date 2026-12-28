@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Support\TableRegistry;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\DB;
 
@@ -58,7 +59,8 @@ class CustomerMenuController extends Controller
             return $product;
         })->values();
         $bestsellerIds = $recommendations->pluck('id')->all();
+        $tables = TableRegistry::all();
 
-        return view('customer.menu', compact('categories', 'products', 'reorderCatalog', 'recommendations', 'bestsellerIds'));
+        return view('customer.menu', compact('categories', 'products', 'reorderCatalog', 'recommendations', 'bestsellerIds', 'tables'));
     }
 }

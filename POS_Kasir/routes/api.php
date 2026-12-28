@@ -9,6 +9,7 @@ use App\Http\Controllers\PollingController;
 use App\Http\Controllers\PromoCodeController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\PushSubscriptionController;
+use App\Http\Controllers\QrCenterController;
 use App\Http\Controllers\QrisController;
 use App\Http\Controllers\QrisifyController;
 use App\Http\Controllers\ReceivableController;
@@ -100,6 +101,8 @@ Route::middleware('web')->group(function () {
 
             Route::get('/owner/midtrans/settings', [QrisController::class, 'getMidtransSettings'])->name('owner.midtrans.get');
             Route::post('/owner/midtrans/settings', [QrisController::class, 'saveMidtransSettings'])->name('owner.midtrans.save');
+
+            Route::post('/owner/qr-center/tables', [QrCenterController::class, 'saveTables'])->name('owner.qr-center.tables.save');
 
             Route::get('/owner/qrisify/settings', [QrisifyController::class, 'getSettings'])->name('owner.qrisify.get');
             Route::post('/owner/qrisify/settings', [QrisifyController::class, 'saveSettings'])->name('owner.qrisify.save');
