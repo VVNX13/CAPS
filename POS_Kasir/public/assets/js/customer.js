@@ -234,6 +234,7 @@ function renderCartBadge() {
 }
 
 function openCartModal() {
+  syncTableNumberToCheckout();
   renderCartModalItems();
   const modal = document.getElementById('cartModal');
   if (modal) {
@@ -423,15 +424,139 @@ function setServiceType(type) {
   }
 }
 
-// Isi nomor meja otomatis dari link/QR meja, contoh: /?meja=5
+const SCANNED_TABLE_STORAGE_KEY = 'taman_qr_table';
+let activeQrTable = '';
+
+function getAllowedTables() {
+  if (Array.isArray(window.__ALLOWED_TABLES__) && window.__ALLOWED_TABLES__.length > 0) {
+    return window.__ALLOWED_TABLES__.map(t => String(t).trim().toUpperCase());
+  }
+  return ['1', '2', '3', '4', '5', '6'];
+}
+
+function readValidTableParam(raw) {
+  const clean = String(raw || '').trim().toUpperCase();
+  return getAllowedTables().includes(clean) ? clean : '';
+}
+
+function setTableSelectLocked(selectEl, locked) {
+  if (!selectEl) return;
+  selectEl.dataset.locked = locked ? '1' : '0';
+  selectEl.style.pointerEvents = locked ? 'none' : '';
+  selectEl.style.opacity = locked ? '0.88' : '';
+  selectEl.tabIndex = locked ? -1 : 0;
+}
+
+function updateActiveTableUI(fromQr = true) {
+  const banner = document.getElementById('activeTableBanner');
+  const bannerCode = document.getElementById('activeTableBannerCode');
+  const select = document.getElementById('table_number');
+  const autoBadge = document.getElementById('qrTableAutoBadge');
+  const hint = document.getElementById('tableNumberHint');
+
+  if (activeQrTable) {
+    if (banner && bannerCode) {
+      bannerCode.innerText = `Meja ${activeQrTable}`;
+      banner.style.display = 'flex';
+    }
+    if (select) {
+      select.value = activeQrTable;
+      setTableSelectLocked(select, fromQr);
+    }
+    if (autoBadge) autoBadge.style.display = fromQr ? 'inline-flex' : 'none';
+    if (hint) {
+      hint.innerText = fromQr
+        ? `Meja ${activeQrTable} terpilih otomatis dari QR yang Anda scan. Klik "Ubah" jika pindah meja.`
+        : 'Pilih nomor meja sesuai tempat duduk Anda.';
+    }
+  } else {
+    if (banner) banner.style.display = 'none';
+    if (select) setTableSelectLocked(select, false);
+    if (autoBadge) autoBadge.style.display = 'none';
+    if (hint) hint.innerText = 'Pilih nomor meja sesuai tempat duduk Anda.';
+  }
+}
+
+function syncTableNumberToCheckout() {
+  const select = document.getElementById('table_number');
+  if (!select) return;
+  if (activeQrTable && !select.value) {
+    select.value = activeQrTable;
+  }
+}
+
+function unlockTableNumberInput() {
+  const select = document.getElementById('table_number');
+  const autoBadge = document.getElementById('qrTableAutoBadge');
+  const hint = document.getElementById('tableNumberHint');
+  if (autoBadge) autoBadge.style.display = 'none';
+  if (hint) hint.innerText = 'Pilih nomor meja baru Anda.';
+  if (select) {
+    setTableSelectLocked(select, false);
+    select.focus();
+  }
+}
+
+function handleManualTableInput(val) {
+  const valid = readValidTableParam(val);
+  activeQrTable = valid;
+  try {
+    if (valid) sessionStorage.setItem(SCANNED_TABLE_STORAGE_KEY, valid);
+    else sessionStorage.removeItem(SCANNED_TABLE_STORAGE_KEY);
+  } catch (e) {}
+  const banner = document.getElementById('activeTableBanner');
+  const bannerCode = document.getElementById('activeTableBannerCode');
+  if (banner && bannerCode) {
+    if (valid) {
+      bannerCode.innerText = `Meja ${valid}`;
+      banner.style.display = 'flex';
+    } else {
+      banner.style.display = 'none';
+    }
+  }
+}
+
+function clearScannedTable() {
+  activeQrTable = '';
+  try { sessionStorage.removeItem(SCANNED_TABLE_STORAGE_KEY); } catch (e) {}
+  const select = document.getElementById('table_number');
+  if (select) {
+    select.value = '';
+    setTableSelectLocked(select, false);
+  }
+  updateActiveTableUI(false);
+  // Also strip ?meja= from URL cleanly without reload
+  const url = new URL(window.location.href);
+  if (url.searchParams.has('meja') || url.searchParams.has('table')) {
+    url.searchParams.delete('meja');
+    url.searchParams.delete('table');
+    window.history.replaceState({}, '', url.pathname + url.search);
+  }
+  showToast('Nomor meja direset — silakan pilih ulang nomor meja saat checkout.');
+}
+
+// Isi nomor meja otomatis dari link/QR meja (/?meja=5) dan pertahankan di sessionStorage
 function prefillTableNumber() {
   const input = document.getElementById('table_number');
   if (!input) return;
 
   const params = new URLSearchParams(window.location.search);
-  const raw = (params.get('meja') || params.get('table') || '').trim();
-  if (/^[A-Za-z0-9\- ]{1,10}$/.test(raw)) {
-    input.value = raw.toUpperCase();
+  const fromUrl = readValidTableParam(params.get('meja') || params.get('table'));
+
+  if (fromUrl) {
+    activeQrTable = fromUrl;
+    try { sessionStorage.setItem(SCANNED_TABLE_STORAGE_KEY, fromUrl); } catch (e) {}
+    setServiceType('dine_in');
+    updateActiveTableUI(true);
+    return;
+  }
+
+  let fromSession = '';
+  try { fromSession = readValidTableParam(sessionStorage.getItem(SCANNED_TABLE_STORAGE_KEY)); } catch (e) {}
+  if (fromSession) {
+    activeQrTable = fromSession;
+    setServiceType('dine_in');
+    updateActiveTableUI(true);
   }
 }
 document.addEventListener('DOMContentLoaded', prefillTableNumber);

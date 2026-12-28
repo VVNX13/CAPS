@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Sale;
+use App\Services\WhatsAppService;
 use App\Support\ApiResponse;
+use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -28,12 +31,21 @@ class KitchenController extends Controller
      */
     public function getOrders(Request $request): JsonResponse
     {
-        $orders = DB::table('sale_items as si')
+        $today = now()->toDateString();
+        $scope = $request->query('scope', 'today');
+
+        $ordersQuery = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->whereIn('si.item_status', ['pending', 'cooking'])
-            ->where('s.order_status', '!=', 'canceled')
+            ->where('s.order_status', '!=', 'canceled');
+
+        if ($scope !== 'all') {
+            $ordersQuery->whereDate('si.created_at', $today);
+        }
+
+        $orders = $ordersQuery
             ->orderByRaw("CASE si.item_status WHEN 'pending' THEN 1 WHEN 'cooking' THEN 2 ELSE 3 END")
             ->orderBy('si.id')
             ->limit(150)
@@ -55,19 +67,25 @@ class KitchenController extends Controller
             ]);
 
         // Group by sale_id so the KDS shows one ticket per order
+        $now = now();
         $grouped = [];
         foreach ($orders as $item) {
             $sid = $item->sale_id;
             if (! isset($grouped[$sid])) {
+                $createdAt = Carbon::parse($item->created_at);
+                $ageMinutes = (int) max(0, $createdAt->diffInMinutes($now));
+
                 $grouped[$sid] = [
-                    'sale_id'        => $sid,
-                    'invoice_number' => $item->invoice_number,
-                    'customer_name'  => $item->customer_name,
-                    'service_type'   => $item->service_type,
-                    'table_number'   => $item->table_number,
-                    'order_notes'    => $item->order_notes,
-                    'created_at'     => $item->created_at,
-                    'items'          => [],
+                    'sale_id'          => $sid,
+                    'invoice_number'   => $item->invoice_number,
+                    'customer_name'    => $item->customer_name,
+                    'service_type'     => $item->service_type,
+                    'table_number'     => $item->table_number,
+                    'order_notes'      => $item->order_notes,
+                    'created_at'       => $createdAt->toIso8601String(),
+                    'created_at_label' => $createdAt->format('H:i'),
+                    'age_minutes'      => $ageMinutes,
+                    'items'            => [],
                 ];
             }
             $grouped[$sid]['items'][] = [
@@ -88,24 +106,26 @@ class KitchenController extends Controller
             return $ticket;
         }, $grouped));
 
-        // KPI
+        // KPI (fokus operasional hari ini)
         $pendingCount = DB::table('sale_items as si')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->where('si.item_status', 'pending')
             ->where('s.order_status', '!=', 'canceled')
+            ->whereDate('si.created_at', $today)
             ->count();
 
         $cookingCount = DB::table('sale_items as si')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->where('si.item_status', 'cooking')
             ->where('s.order_status', '!=', 'canceled')
+            ->whereDate('si.created_at', $today)
             ->count();
 
         $doneToday = DB::table('sale_items as si')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->where('si.item_status', 'done')
             ->where('s.order_status', '!=', 'canceled')
-            ->whereDate('si.updated_at', now()->toDateString())
+            ->whereDate('si.updated_at', $today)
             ->count();
 
         $lastItemId = DB::table('sale_items')->max('id');
@@ -124,15 +144,23 @@ class KitchenController extends Controller
      */
     public function getHistory(Request $request): JsonResponse
     {
-        $date = $request->query('date', now()->toDateString());
+        $today = now()->toDateString();
+        $rawDate = trim((string) $request->query('date', $today));
+        $isAll = ($rawDate === 'all');
+        $date = (! $isAll && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate)) ? $rawDate : $today;
 
-        $items = DB::table('sale_items as si')
+        $query = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->where('si.item_status', 'done')
-            ->where('s.order_status', '!=', 'canceled')
-            ->whereDate('si.updated_at', $date)
+            ->where('s.order_status', '!=', 'canceled');
+
+        if (! $isAll) {
+            $query->whereDate('si.updated_at', $date);
+        }
+
+        $items = $query
             ->orderByDesc('si.updated_at')
             ->limit(200)
             ->get([
@@ -154,14 +182,17 @@ class KitchenController extends Controller
         foreach ($items as $item) {
             $sid = $item->sale_id;
             if (! isset($grouped[$sid])) {
+                $completedAt = Carbon::parse($item->updated_at);
+
                 $grouped[$sid] = [
-                    'sale_id'        => $sid,
-                    'invoice_number' => $item->invoice_number,
-                    'customer_name'  => $item->customer_name,
-                    'service_type'   => $item->service_type,
-                    'table_number'   => $item->table_number,
-                    'completed_at'   => $item->updated_at,
-                    'items'          => [],
+                    'sale_id'            => $sid,
+                    'invoice_number'     => $item->invoice_number,
+                    'customer_name'      => $item->customer_name,
+                    'service_type'       => $item->service_type,
+                    'table_number'       => $item->table_number,
+                    'completed_at'       => $completedAt->toIso8601String(),
+                    'completed_at_label' => $isAll ? $completedAt->format('d M, H:i') : $completedAt->format('H:i'),
+                    'items'              => [],
                 ];
             }
             $grouped[$sid]['items'][] = [
@@ -256,10 +287,17 @@ class KitchenController extends Controller
                 ->exists();
 
             if (! $hasRemaining) {
-                DB::table('sales')
+                $updated = DB::table('sales')
                     ->where('id', $saleItem->sale_id)
-                    ->where('order_status', '!=', 'canceled')
+                    ->whereNotIn('order_status', ['canceled', 'completed'])
                     ->update(['order_status' => 'completed', 'updated_at' => now()]);
+
+                if ($updated > 0) {
+                    $sale = Sale::find($saleItem->sale_id);
+                    if ($sale) {
+                        WhatsAppService::sendOrderReady($sale);
+                    }
+                }
             }
         }
 
@@ -292,13 +330,20 @@ class KitchenController extends Controller
                 'updated_at'  => now(),
             ]);
 
-        DB::table('sales')
+        $updated = DB::table('sales')
             ->where('id', $data['sale_id'])
-            ->where('order_status', '!=', 'canceled')
+            ->whereNotIn('order_status', ['canceled', 'completed'])
             ->update([
                 'order_status' => 'completed',
                 'updated_at'   => now(),
             ]);
+
+        if ($updated > 0) {
+            $sale = Sale::find($data['sale_id']);
+            if ($sale) {
+                WhatsAppService::sendOrderReady($sale);
+            }
+        }
 
         return ApiResponse::success(null, 'Semua item pesanan selesai diproses');
     }

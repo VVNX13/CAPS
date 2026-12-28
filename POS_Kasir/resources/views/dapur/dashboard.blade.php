@@ -550,8 +550,20 @@
         </div>
     </div>
 
-    {{-- ── PANEL 2: RIWAYAT SELESAI HARI INI ── --}}
+    {{-- ── PANEL 2: RIWAYAT SELESAI (DEFAULT HARI INI + PILIH TANGGAL) ── --}}
     <div id="panelHistoryOrders" style="display:none;">
+        <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; padding:12px 14px; background:var(--card-bg); border:1px solid var(--border-color); border-radius:12px;">
+            <div style="font-size:0.84rem; font-weight:700; color:var(--text-main);">
+                Filter Riwayat Masak
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <button type="button" id="btnKdsHistToday" class="btn btn-primary btn-sm" onclick="setKdsHistoryDate('today')">Hari Ini</button>
+                <input type="date" id="kdsHistoryDate" class="form-control" value="{{ now()->toDateString() }}" max="{{ now()->toDateString() }}"
+                       onchange="setKdsHistoryDate(this.value)"
+                       style="width:auto; height:34px; font-size:0.8rem; padding:4px 10px;">
+                <button type="button" id="btnKdsHistAll" class="btn btn-outline btn-sm" onclick="setKdsHistoryDate('all')">Semua Tanggal</button>
+            </div>
+        </div>
         <div id="gridHistory" class="kds-history-grid">
             <div class="kds-empty-box" style="grid-column: 1 / -1;">
                 <div class="kds-empty-icon">
@@ -611,19 +623,40 @@ function escapeHtml(v) {
     return String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 }
 
-function ageLabel(createdAt) {
-    const diff = Math.floor((Date.now() - new Date(createdAt)) / 60000);
-    if (diff < 1)  return 'Baru saja';
+function getAgeMinutes(ticket) {
+    if (typeof ticket?.age_minutes === 'number' && !Number.isNaN(ticket.age_minutes)) {
+        return Math.max(0, Math.floor(ticket.age_minutes));
+    }
+    const raw = ticket?.created_at || ticket;
+    if (!raw) return 0;
+    const iso = typeof raw === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(raw)
+        ? raw.replace(' ', 'T')
+        : raw;
+    const ms = Date.now() - new Date(iso).getTime();
+    return Number.isNaN(ms) ? 0 : Math.max(0, Math.floor(ms / 60000));
+}
+
+function ageLabel(ticket) {
+    const diff = getAgeMinutes(ticket);
+    if (diff < 1) return 'Baru saja';
     if (diff < 60) return `${diff} menit lalu`;
-    return `${Math.floor(diff / 60)} jam lalu`;
+    const hours = Math.floor(diff / 60);
+    if (hours < 24) return `${hours} jam lalu`;
+    return `${Math.floor(hours / 24)} hari lalu`;
 }
 
-function isLate(createdAt) {
-    return (Date.now() - new Date(createdAt)) / 60000 > 15;
+function isLate(ticket) {
+    return getAgeMinutes(ticket) > 15;
 }
 
-function timeStr(ts) {
-    return new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+function timeStr(ts, label) {
+    if (label) return label;
+    if (!ts) return '-';
+    const iso = typeof ts === 'string' && /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}/.test(ts)
+        ? ts.replace(' ', 'T')
+        : ts;
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? '-' : d.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
 }
 
 /* ── Tab Switcher ── */
@@ -649,8 +682,9 @@ const iconNote  = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" s
 /* ── Render Ticket Card HTML ── */
 function renderTicketCard(t, isCooking) {
     const isDineIn = t.service_type === 'dine_in';
-    const late = isLate(t.created_at);
-    const age = ageLabel(t.created_at);
+    const late = isLate(t);
+    const age = ageLabel(t);
+    const orderedTime = timeStr(t.created_at, t.created_at_label);
 
     const tableBadge = isDineIn && t.table_number
         ? `<span class="kds-tag-table">${iconTable} Meja ${escapeHtml(t.table_number)}</span>`
@@ -696,7 +730,7 @@ function renderTicketCard(t, isCooking) {
                     <div class="kds-card-cust">${escapeHtml(t.customer_name)}</div>
                     <div class="kds-card-tags">
                         ${tableBadge}
-                        <span class="kds-tag-age ${late ? 'late' : ''}">· ${age}</span>
+                        <span class="kds-tag-age ${late ? 'late' : ''}">· ${orderedTime} · ${age}</span>
                     </div>
                 </div>
                 <div>
@@ -795,7 +829,7 @@ function renderHistory(history) {
                         <div class="kds-history-inv">${escapeHtml(t.invoice_number)} ${tableInfo}</div>
                         <div class="kds-history-cust">${escapeHtml(t.customer_name)}</div>
                     </div>
-                    <div class="kds-history-time">${timeStr(t.completed_at)}</div>
+                    <div class="kds-history-time">${timeStr(t.completed_at, t.completed_at_label)}</div>
                 </div>
                 <div class="kds-history-items-list">
                     ${itemsHtml}
@@ -836,9 +870,39 @@ async function loadOrders() {
     }
 }
 
+let kdsHistoryDateFilter = @js(now()->toDateString());
+const kdsTodayStr = @js(now()->toDateString());
+
+function setKdsHistoryDate(val) {
+    const picker = document.getElementById('kdsHistoryDate');
+    const btnToday = document.getElementById('btnKdsHistToday');
+    const btnAll = document.getElementById('btnKdsHistAll');
+
+    if (val === 'today') {
+        kdsHistoryDateFilter = kdsTodayStr;
+        if (picker) picker.value = kdsTodayStr;
+    } else if (val === 'all') {
+        kdsHistoryDateFilter = 'all';
+    } else if (val) {
+        kdsHistoryDateFilter = val;
+    }
+
+    if (btnToday) {
+        const isToday = kdsHistoryDateFilter === kdsTodayStr;
+        btnToday.className = isToday ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    }
+    if (btnAll) {
+        const isAll = kdsHistoryDateFilter === 'all';
+        btnAll.className = isAll ? 'btn btn-primary btn-sm' : 'btn btn-outline btn-sm';
+    }
+
+    loadHistory();
+}
+
 async function loadHistory() {
     try {
-        const res  = await fetch(historyUrl, { headers: { Accept: 'application/json' } });
+        const url = `${historyUrl}?date=${encodeURIComponent(kdsHistoryDateFilter)}`;
+        const res  = await fetch(url, { headers: { Accept: 'application/json' } });
         const data = await res.json();
         if (data.success) {
             renderHistory(data.data.history);

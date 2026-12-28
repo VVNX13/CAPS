@@ -10,15 +10,18 @@ use App\Models\SaleItem;
 use App\Rules\IndonesianPhoneNumber;
 use App\Services\DiscountService;
 use App\Services\MidtransService;
+use App\Services\WhatsAppService;
 use App\Support\ApiResponse;
 use App\Support\PhoneNumber;
 use App\Support\QrisHelper;
+use App\Support\TableRegistry;
 use Carbon\Carbon;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use RuntimeException;
 
 class OrderController extends Controller
@@ -28,12 +31,19 @@ class OrderController extends Controller
      */
     public function checkout(Request $request, DiscountService $discounts): JsonResponse
     {
+        if ($request->has('table_number') && is_string($request->input('table_number'))) {
+            $trimmedTable = TableRegistry::normalize($request->input('table_number'));
+            $request->merge(['table_number' => $trimmedTable === '' ? null : $trimmedTable]);
+        }
+
+        $allowedTables = TableRegistry::all();
+
         $data = $request->validate([
             'customer_name' => ['required', 'string', 'max:100'],
             'customer_phone' => ['required', 'string', 'max:25', new IndonesianPhoneNumber],
             'customer_email' => ['nullable', 'email', 'max:100'],
             'service_type' => ['required', 'in:dine_in,takeaway'],
-            'table_number' => ['nullable', 'string', 'max:10', 'regex:/^[A-Za-z0-9\- ]+$/'],
+            'table_number' => ['nullable', 'string', Rule::in($allowedTables)],
             'payment_method' => ['required', 'in:qris,cash'],
             'notes' => ['nullable', 'string'],
             'promo_code' => ['nullable', 'string', 'max:30'],
@@ -48,8 +58,7 @@ class OrderController extends Controller
             'customer_email.email' => 'Format email pelanggan tidak valid',
             'service_type.required' => 'Pilih jenis layanan (dine in / takeaway)',
             'service_type.in' => 'Jenis layanan tidak valid',
-            'table_number.max' => 'Nomor meja maksimal 10 karakter',
-            'table_number.regex' => 'Nomor meja hanya boleh berisi huruf dan angka',
+            'table_number.in' => 'Nomor meja tidak terdaftar di sistem. Pilih nomor meja yang tersedia.',
             'payment_method.required' => 'Pilih metode pembayaran',
             'payment_method.in' => 'Metode pembayaran tidak valid',
             'items.required' => 'Keranjang pesanan masih kosong',
@@ -199,6 +208,9 @@ class OrderController extends Controller
                 ->all()
         );
 
+        // Send WhatsApp order confirmation + live tracking link (no-op if disabled/unconfigured)
+        WhatsAppService::sendOrderPlaced($sale);
+
         $qrisImageUrl = null;
         if ($sale->payment_method === 'qris') {
             if (MidtransService::isMidtransTransactionId($sale->qris_transaction_id)) {
@@ -233,15 +245,18 @@ class OrderController extends Controller
 
         $items = $sale->items()
             ->with('product.category')
+            ->orderBy('id')
             ->get()
             ->map(function ($item) {
                 return [
+                    'id' => $item->id,
                     'product_name' => $item->product->name,
                     'category_name' => $item->product->category->name,
                     'owner_type' => $item->product->category->owner_type,
                     'quantity' => $item->quantity,
                     'unit_price' => (float) $item->unit_price,
                     'subtotal' => (float) $item->subtotal,
+                    'item_status' => $item->item_status,
                     'notes' => $item->notes,
                 ];
             });
@@ -313,6 +328,18 @@ class OrderController extends Controller
             }
         }
 
+        $items = $sale->items()
+            ->with('product:id,name')
+            ->orderBy('id')
+            ->get()
+            ->map(fn ($item) => [
+                'id' => $item->id,
+                'product_name' => $item->product?->name ?? '',
+                'quantity' => (int) $item->quantity,
+                'item_status' => $item->item_status,
+            ])
+            ->values();
+
         return ApiResponse::success([
             'id' => $sale->id,
             'invoice_number' => $sale->invoice_number,
@@ -320,6 +347,8 @@ class OrderController extends Controller
             'order_status' => $sale->order_status,
             'qris_transaction_id' => $sale->qris_transaction_id,
             'midtrans_status' => $midtransStatus,
+            'items' => $items,
+            'updated_at_label' => $sale->updated_at?->format('H:i'),
         ]);
     }
 }

@@ -41,20 +41,34 @@ class OwnerDashboardController extends Controller
     public function getActiveOrders(Request $request): JsonResponse
     {
         $ownerTypes = $request->user()->ownerTypes();
+        $today = now()->toDateString();
 
-        $orders = DB::table('sale_items as si')
+        $rawDate = trim((string) $request->query('date', 'today'));
+        $isAllDates = ($rawDate === 'all');
+        $targetDate = $today;
+        if (! $isAllDates && preg_match('/^\d{4}-\d{2}-\d{2}$/', $rawDate)) {
+            $targetDate = $rawDate;
+        }
+
+        $ordersQuery = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->whereIn('c.owner_type', $ownerTypes)
-            ->where('s.order_status', '!=', 'canceled')
+            ->where('s.order_status', '!=', 'canceled');
+
+        if (! $isAllDates) {
+            $ordersQuery->whereDate('si.created_at', $targetDate);
+        }
+
+        $orders = $ordersQuery
             ->orderByRaw("CASE si.item_status
                 WHEN 'pending' THEN 1
                 WHEN 'cooking' THEN 2
                 WHEN 'done' THEN 3
                 ELSE 4 END")
             ->orderByDesc('si.id')
-            ->limit(100)
+            ->limit($isAllDates ? 150 : 100)
             ->get([
                 'si.id as item_id',
                 'si.sale_id',
@@ -83,16 +97,14 @@ class OwnerDashboardController extends Controller
                 's.notes',
             ]);
 
-        $today = now()->toDateString();
-
         $stats = DB::table('sale_items as si')
             ->join('products as p', 'si.product_id', '=', 'p.id')
             ->join('categories as c', 'p.category_id', '=', 'c.id')
             ->join('sales as s', 'si.sale_id', '=', 's.id')
             ->whereIn('c.owner_type', $ownerTypes)
             ->where('s.order_status', '!=', 'canceled')
-            ->selectRaw("COUNT(CASE WHEN si.item_status = 'pending' THEN 1 END) AS pending_count")
-            ->selectRaw("COUNT(CASE WHEN si.item_status = 'cooking' THEN 1 END) AS cooking_count")
+            ->selectRaw("COUNT(CASE WHEN si.item_status = 'pending' AND DATE(si.created_at) = ? THEN 1 END) AS pending_count", [$today])
+            ->selectRaw("COUNT(CASE WHEN si.item_status = 'cooking' AND DATE(si.created_at) = ? THEN 1 END) AS cooking_count", [$today])
             ->selectRaw("COUNT(CASE WHEN si.item_status = 'done' AND DATE(si.created_at) = ? THEN 1 END) AS done_today", [$today])
             // Omzet bersih: diskon transaksi dibagi rata ke itemnya sesuai porsi harga.
             ->selectRaw("COALESCE(SUM(CASE WHEN s.payment_status = 'paid' AND DATE(si.created_at) = ? THEN CASE WHEN COALESCE(s.subtotal_amount, 0) > 0 THEN si.subtotal * s.total_amount / s.subtotal_amount ELSE si.subtotal END ELSE 0 END), 0) AS revenue_today", [$today])
@@ -108,6 +120,8 @@ class OwnerDashboardController extends Controller
             'orders' => $orders,
             'stats' => $stats,
             'last_id' => (int) $lastId,
+            'date_filter' => $isAllDates ? 'all' : $targetDate,
+            'today' => $today,
         ]);
     }
 
@@ -348,6 +362,13 @@ class OwnerDashboardController extends Controller
 
             if ($sale->order_status === 'canceled') {
                 return ['error' => 'Pesanan ini sudah dibatalkan sebelumnya', 'status' => 422];
+            }
+
+            if ($sale->payment_method === 'qris' && $sale->payment_status === 'paid') {
+                return [
+                    'error' => 'Pesanan QRIS yang sudah LUNAS tidak dapat dibatalkan karena dana sudah masuk melalui sistem QRIS.',
+                    'status' => 422,
+                ];
             }
 
             $shiftId = $sale->cash_shift_id ? (int) $sale->cash_shift_id : null;

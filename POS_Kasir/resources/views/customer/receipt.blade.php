@@ -14,6 +14,171 @@
 @push('head')
     {{-- Kertas thermal: 58mm (lebar cetak ±48mm) atau 80mm (±72mm). Tanpa margin halaman. --}}
     <style>
+        .order-tracker-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 18px;
+            padding: 18px 20px;
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+        }
+        .tracker-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+        .tracker-title {
+            font-size: 1.02rem;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 0;
+            line-height: 1.3;
+        }
+        .tracker-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin: 3px 0 0;
+            line-height: 1.4;
+        }
+        .tracker-live-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.7rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 9999px;
+            background: var(--tint-info);
+            color: var(--info-text);
+            border: 1px solid var(--tint-info-border);
+            white-space: nowrap;
+        }
+        .tracker-live-pill.is-done {
+            background: var(--tint-success);
+            color: var(--success-text);
+            border-color: var(--tint-success-border);
+        }
+        .tracker-stepper {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            position: relative;
+            margin: 14px 0 16px;
+        }
+        .tracker-step {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+        .tracker-step::after {
+            content: '';
+            position: absolute;
+            top: 17px;
+            left: calc(50% + 20px);
+            width: calc(100% - 40px);
+            height: 3px;
+            border-radius: 99px;
+            background: var(--border-color);
+            z-index: 0;
+        }
+        .tracker-step:last-child::after {
+            display: none;
+        }
+        .tracker-step.is-done::after {
+            background: #10b981;
+        }
+        .tracker-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface-2);
+            border: 2px solid var(--border-color);
+            color: var(--text-muted);
+            margin-bottom: 6px;
+            transition: all 0.25s ease;
+            position: relative;
+            z-index: 2;
+        }
+        .tracker-step.is-active .tracker-dot {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(37, 56, 45, 0.18);
+        }
+        .tracker-step.is-done .tracker-dot {
+            background: #10b981;
+            border-color: #10b981;
+            color: #ffffff;
+        }
+        .tracker-step-label {
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+        .tracker-step.is-active .tracker-step-label,
+        .tracker-step.is-done .tracker-step-label {
+            color: var(--text-main);
+        }
+        .tracker-items-bar {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-color);
+        }
+        .tracker-item-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.8rem;
+            color: var(--text-main);
+        }
+        .item-status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            white-space: nowrap;
+        }
+        .item-status-pill.status-pending {
+            background: var(--surface-2);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+        .item-status-pill.status-cooking {
+            background: var(--tint-warning);
+            color: var(--warning-text);
+            border: 1px solid var(--tint-warning-border);
+        }
+        .item-status-pill.status-done {
+            background: var(--tint-success);
+            color: var(--success-text);
+            border: 1px solid var(--tint-success-border);
+        }
+        .tracker-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+        }
         @media print {
             @page { margin: 0; }
         }
@@ -35,6 +200,82 @@
     </header>
 
     <div class="container receipt-container">
+        @if (! $sale->isCanceled())
+            @php
+                $orderStatus = $sale->order_status ?: 'pending';
+                $stepIndex = match ($orderStatus) {
+                    'completed' => 3,
+                    'processing' => 2,
+                    default => 1,
+                };
+                $trackerTitle = match ($orderStatus) {
+                    'completed' => 'Pesanan Siap Disajikan / Selesai!',
+                    'processing' => 'Sedang Dimasak di Dapur',
+                    default => 'Pesanan Diterima · Menunggu Dapur',
+                };
+                $trackerSub = match ($orderStatus) {
+                    'completed' => 'Semua menu pesanan Anda telah selesai disiapkan. Selamat menikmati!',
+                    'processing' => 'Chef & barista sedang menyiapkan pesanan Anda. Status diperbarui otomatis.',
+                    default => 'Pesanan Anda sudah masuk antrean dapur dan akan segera diproses.',
+                };
+            @endphp
+            <!-- Live Order Progress Tracker (No Login Needed) -->
+            <section class="order-tracker-card no-print" id="orderTrackerCard" aria-live="polite">
+                <div class="tracker-head">
+                    <div>
+                        <h3 class="tracker-title" id="trackerTitle">{{ $trackerTitle }}</h3>
+                        <p class="tracker-sub" id="trackerSub">{{ $trackerSub }}</p>
+                    </div>
+                    <span class="tracker-live-pill {{ $orderStatus === 'completed' ? 'is-done' : '' }}" id="trackerLivePill">
+                        @if ($orderStatus === 'completed')
+                            <x-icon name="check-circle" /> Selesai
+                        @else
+                            <span class="pulse-dot" style="width:7px; height:7px;"></span> Live · Auto-update
+                        @endif
+                    </span>
+                </div>
+
+                <div class="tracker-stepper" id="trackerStepper">
+                    <div class="tracker-step {{ $stepIndex > 1 ? 'is-done' : 'is-active' }}" id="stepReceived">
+                        <div class="tracker-dot"><x-icon name="{{ $stepIndex > 1 ? 'check' : 'receipt' }}" /></div>
+                        <div class="tracker-step-label">Diterima</div>
+                    </div>
+                    <div class="tracker-step {{ $stepIndex > 2 ? 'is-done' : ($stepIndex === 2 ? 'is-active' : '') }}" id="stepCooking">
+                        <div class="tracker-dot"><x-icon name="{{ $stepIndex > 2 ? 'check' : 'flame' }}" /></div>
+                        <div class="tracker-step-label">Dimasak</div>
+                    </div>
+                    <div class="tracker-step {{ $stepIndex >= 3 ? 'is-done' : '' }}" id="stepCompleted">
+                        <div class="tracker-dot"><x-icon name="check-circle" /></div>
+                        <div class="tracker-step-label">Selesai</div>
+                    </div>
+                </div>
+
+                <div class="tracker-items-bar" id="trackerItemsList">
+                    @foreach ($items as $item)
+                        @php
+                            $st = $item['item_status'] ?? 'pending';
+                            $stLabel = match ($st) {
+                                'done' => 'Selesai',
+                                'cooking' => 'Sedang Dimasak',
+                                default => 'Menunggu',
+                            };
+                        @endphp
+                        <div class="tracker-item-row" data-item-id="{{ $item['id'] }}">
+                            <span><strong>{{ $item['quantity'] }}&times;</strong> {{ $item['product_name'] }}</span>
+                            <span class="item-status-pill status-{{ $st }}" data-item-status-badge="{{ $item['id'] }}">{{ $stLabel }}</span>
+                        </div>
+                    @endforeach
+                </div>
+
+                <div class="tracker-foot">
+                    <span id="trackerLastChecked">Pantau halaman ini tanpa perlu login</span>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="refreshOrderStatusManual()" style="font-size:0.72rem; padding:3px 10px;">
+                        <x-icon name="refresh" /> Perbarui
+                    </button>
+                </div>
+            </section>
+        @endif
+
         <!-- Dynamic QRIS Payment Card (Shown if QRIS and still Unpaid) -->
         @if ($sale->payment_method === 'qris' && $sale->payment_status === 'unpaid' && ! $sale->isCanceled() && $qrisData)
             <div class="qris-pay-card no-print" id="qrisPaymentBox">
@@ -364,6 +605,8 @@
         const invoiceNumber = @js($sale->invoice_number);
         const statusUrl = @js(route('orders.status', $sale->invoice_number));
         let currentPaymentStatus = @js($sale->payment_status);
+        let currentOrderStatus = @js($sale->order_status ?: 'pending');
+        const isInitiallyCanceled = @js($sale->isCanceled());
 
         // ===== Cetak struk thermal 58mm / 80mm =====
         function applyPaperSize(size) {
@@ -417,60 +660,155 @@
             }
         }
 
-        if (currentPaymentStatus === 'unpaid' && !@js($sale->isCanceled())) {
-            const pollTimer = setInterval(async () => {
-                try {
-                    const res = await fetch(statusUrl);
-                    const data = await res.json();
-                    // Kasir membatalkan pesanan saat pelanggan masih di halaman ini.
-                    if (data.success && data.data.order_status === 'canceled') {
-                        clearInterval(pollTimer);
-                        window.location.reload();
-                        return;
-                    }
-                    if (data.success && data.data.payment_status === 'paid') {
-                        currentPaymentStatus = 'paid';
-                        clearInterval(pollTimer);
+        function renderLiveOrderTracker(orderStatus, items) {
+            const stepIndex = orderStatus === 'completed' ? 3 : (orderStatus === 'processing' ? 2 : 1);
+            const titleEl = document.getElementById('trackerTitle');
+            const subEl = document.getElementById('trackerSub');
+            const pillEl = document.getElementById('trackerLivePill');
 
-                        const qrisBox = document.getElementById('qrisPaymentBox');
-                        if (qrisBox) {
-                            qrisBox.innerHTML = `
-                                <div style="text-align:center; padding:20px; background:var(--tint-success); border-radius:16px; border:2px solid #10b981;">
-                                    ${icon('check-circle', 'icon-hero-success')}
-                                    <h3 style="color:var(--success-text); font-size:1.25rem; font-weight:800;">Pembayaran QRIS Berhasil!</h3>
-                                    <p style="color:var(--success-text); font-size:0.9rem; margin-top:4px;">Pesanan Anda telah diteruskan ke bagian dapur untuk segera diproses.</p>
-                                </div>
-                            `;
-                        }
-                        const statusEl = document.getElementById('receiptPaymentStatus');
-                        if (statusEl) {
-                            statusEl.innerHTML = icon('check-circle') + ' LUNAS';
-                            statusEl.style.color = '#059669';
-                        }
-                        const printStatusEl = document.getElementById('tpPaymentStatus');
-                        if (printStatusEl) printStatusEl.innerText = 'LUNAS';
-                    }
-                } catch (error) {
-                    console.error('Gagal memeriksa status pembayaran:', error);
+            if (titleEl && subEl) {
+                if (orderStatus === 'completed') {
+                    titleEl.textContent = 'Pesanan Siap Disajikan / Selesai!';
+                    subEl.textContent = 'Semua menu pesanan Anda telah selesai disiapkan. Selamat menikmati!';
+                } else if (orderStatus === 'processing') {
+                    titleEl.textContent = 'Sedang Dimasak di Dapur';
+                    subEl.textContent = 'Chef & barista sedang menyiapkan pesanan Anda. Status diperbarui otomatis.';
+                } else {
+                    titleEl.textContent = 'Pesanan Diterima · Menunggu Dapur';
+                    subEl.textContent = 'Pesanan Anda sudah masuk antrean dapur dan akan segera diproses.';
                 }
-            }, 4000);
+            }
 
-            window.checkPaymentStatusNow = async function checkPaymentStatusNow() {
-                try {
-                    const res = await fetch(statusUrl);
-                    const data = await res.json();
-                    if (data.success && data.data.payment_status === 'paid') {
-                        currentPaymentStatus = 'paid';
-                        location.reload();
-                    } else {
-                        const midStatus = data?.data?.midtrans_status ? ` (Midtrans: ${data.data.midtrans_status})` : '';
-                        alert('Status saat ini masih MENUNGGU PEMBAYARAN' + midStatus + '. Jika Anda sudah membayar di Midtrans Simulator, tunggu beberapa detik lalu coba lagi.');
-                    }
-                } catch (e) {
-                    alert('Gagal memeriksa status: ' + e.message);
+            if (pillEl) {
+                if (orderStatus === 'completed') {
+                    pillEl.classList.add('is-done');
+                    pillEl.innerHTML = icon('check-circle') + ' Selesai';
+                } else {
+                    pillEl.classList.remove('is-done');
+                    pillEl.innerHTML = '<span class="pulse-dot" style="width:7px; height:7px;"></span> Live · Auto-update';
                 }
-            };
+            }
 
+            const s1 = document.getElementById('stepReceived');
+            const s2 = document.getElementById('stepCooking');
+            const s3 = document.getElementById('stepCompleted');
+
+            if (s1) {
+                s1.className = 'tracker-step ' + (stepIndex > 1 ? 'is-done' : 'is-active');
+                s1.querySelector('.tracker-dot').innerHTML = icon(stepIndex > 1 ? 'check' : 'receipt');
+            }
+            if (s2) {
+                s2.className = 'tracker-step ' + (stepIndex > 2 ? 'is-done' : (stepIndex === 2 ? 'is-active' : ''));
+                s2.querySelector('.tracker-dot').innerHTML = icon(stepIndex > 2 ? 'check' : 'flame');
+            }
+            if (s3) {
+                s3.className = 'tracker-step ' + (stepIndex >= 3 ? 'is-done' : '');
+                s3.querySelector('.tracker-dot').innerHTML = icon('check-circle');
+            }
+
+            if (Array.isArray(items)) {
+                const labels = { done: 'Selesai', cooking: 'Sedang Dimasak', pending: 'Menunggu' };
+                items.forEach(item => {
+                    const badge = document.querySelector(`[data-item-status-badge="${item.id}"]`);
+                    if (badge) {
+                        const st = item.item_status || 'pending';
+                        badge.className = `item-status-pill status-${st}`;
+                        badge.textContent = labels[st] || 'Menunggu';
+                    }
+                });
+            }
+
+            const lastEl = document.getElementById('trackerLastChecked');
+            if (lastEl) {
+                const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                lastEl.textContent = `Terakhir diperbarui ${nowStr}`;
+            }
+        }
+
+        function applyPaidStateUI() {
+            const qrisBox = document.getElementById('qrisPaymentBox');
+            if (qrisBox) {
+                qrisBox.innerHTML = `
+                    <div style="text-align:center; padding:20px; background:var(--tint-success); border-radius:16px; border:2px solid #10b981;">
+                        ${icon('check-circle', 'icon-hero-success')}
+                        <h3 style="color:var(--success-text); font-size:1.25rem; font-weight:800;">Pembayaran QRIS Berhasil!</h3>
+                        <p style="color:var(--success-text); font-size:0.9rem; margin-top:4px;">Pembayaran Anda sudah terverifikasi lunas.</p>
+                    </div>
+                `;
+            }
+            const statusEl = document.getElementById('receiptPaymentStatus');
+            if (statusEl) {
+                statusEl.innerHTML = icon('check-circle') + ' LUNAS';
+                statusEl.style.color = '#059669';
+            }
+            const printStatusEl = document.getElementById('tpPaymentStatus');
+            if (printStatusEl) printStatusEl.innerText = 'LUNAS';
+        }
+
+        let livePollTimer = null;
+
+        async function pollInvoiceState(isManual = false) {
+            try {
+                const res = await fetch(statusUrl);
+                const data = await res.json();
+                if (!data.success || !data.data) return;
+
+                const d = data.data;
+
+                // Kasir membatalkan pesanan saat pelanggan masih di halaman ini.
+                if (d.order_status === 'canceled') {
+                    if (livePollTimer) clearInterval(livePollTimer);
+                    window.location.reload();
+                    return;
+                }
+
+                // Update payment status
+                if (currentPaymentStatus === 'unpaid' && d.payment_status === 'paid') {
+                    currentPaymentStatus = 'paid';
+                    applyPaidStateUI();
+                }
+
+                // Update order & kitchen per-item status
+                const prevOrderStatus = currentOrderStatus;
+                currentOrderStatus = d.order_status || currentOrderStatus;
+                renderLiveOrderTracker(currentOrderStatus, d.items);
+
+                if (prevOrderStatus !== 'completed' && currentOrderStatus === 'completed') {
+                    if (navigator.vibrate) {
+                        navigator.vibrate([120, 60, 120]);
+                    }
+                }
+
+                // Stop polling only when BOTH paid and completed
+                if (currentPaymentStatus === 'paid' && currentOrderStatus === 'completed') {
+                    if (livePollTimer) {
+                        clearInterval(livePollTimer);
+                        livePollTimer = null;
+                    }
+                }
+
+                if (isManual && currentPaymentStatus === 'unpaid' && document.getElementById('qrisPaymentBox')) {
+                    const midStatus = d.midtrans_status ? ` (Midtrans: ${d.midtrans_status})` : '';
+                    alert('Status bayar masih MENUNGGU PEMBAYARAN' + midStatus + '. Status dapur: ' + (currentOrderStatus === 'processing' ? 'Sedang Dimasak' : currentOrderStatus === 'completed' ? 'Selesai' : 'Menunggu') + '.');
+                }
+            } catch (error) {
+                console.error('Gagal memeriksa status pesanan:', error);
+            }
+        }
+
+        window.checkPaymentStatusNow = function checkPaymentStatusNow() {
+            pollInvoiceState(true);
+        };
+
+        window.refreshOrderStatusManual = function refreshOrderStatusManual() {
+            pollInvoiceState(false);
+        };
+
+        if (!isInitiallyCanceled && (currentPaymentStatus === 'unpaid' || currentOrderStatus !== 'completed')) {
+            livePollTimer = setInterval(() => pollInvoiceState(false), 5000);
+        }
+
+        if (currentPaymentStatus === 'unpaid' && !isInitiallyCanceled) {
             // 15-minute Countdown Timer
             const timerEl = document.getElementById('countdown');
             if (timerEl) {
